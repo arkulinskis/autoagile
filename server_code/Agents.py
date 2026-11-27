@@ -31,6 +31,7 @@ from . import Gates
 from . import Cards
 from . import Alerts
 from . import Metrics
+from . import Billing
 
 KINDS = ["Claude Code", "Codex", "Cursor agent", "Copilot agent", "Devin", "Custom agent"]
 OPS = {"whoami": "GET", "next": "GET", "cards": "GET", "card": "GET", "claim": "POST", "log": "POST", "check": "POST",
@@ -80,6 +81,8 @@ def create_agent(team_id, name, kind="Claude Code", max_wip=1):
         max_wip = 1
     if len(app_tables.agents.search(team=t)) >= 12:
         return C.fail("A crew can have up to 12 agents.")
+    if len(app_tables.agents.search(team=t)) >= Billing.FREE_AGENTS and not Billing.crew_paid(t, me):
+        return Billing.locked(t, me, "More AI agents")
     if app_tables.agents.get(team=t, name=name):
         return C.fail("This crew already has an agent called %s." % name)
     tok = _new_token()

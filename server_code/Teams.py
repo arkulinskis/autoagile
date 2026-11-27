@@ -10,6 +10,7 @@ from . import common as C
 from . import Model as M
 from . import Metrics
 from . import DemoData
+from . import Billing
 
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -69,6 +70,8 @@ def create_crew(name, key=None, mission="", level=1):
     level = 2 if level == 2 else 1
     if C.rate_limited("create_crew", 10, 3600):
         return C.fail("That's a lot of new crews in one hour. Try again later.")
+    if Billing.gate_on() and not C.is_admin(me) and not Billing.Subscriptions.active(me) and             any(not t["is_demo"] for t in app_tables.teams.search(owner=me)):
+        return Billing.locked(None, me, "More crews")   # free plan: one crew; existing crews stay
     t = app_tables.teams.add_row(name=name, key=key, mission=C.text(mission, 300), level=level, join_code=_code(), owner=me,
                                  created=C.now(), next_number=1, sprint_days=14, wip=dict(M.DEFAULT_WIP),
                                  dod=list(M.DEFAULT_DOD), agent_rules=M.DEFAULT_AGENT_RULES,
@@ -90,6 +93,8 @@ def join_crew(code):
         return C.fail("No crew has that code. Check it with whoever sent it.")
     m = app_tables.members.get(team=t, user=me)
     if m is None:
+        if not Billing.seats_ok(t, len(M.members_of(t)) + 1):
+            return C.fail("%s is full on its plan. Ask the crew's owner, %s, to add a seat." % (t["name"], C.name_of(t["owner"])))
         app_tables.members.add_row(team=t, user=me, role="member", joined=C.now(), is_demo=False)
         M.log(t, "crew", "%s joined the crew." % C.name_of(me), user=me)
     return C.ok(crew=crew_summary(t, m["role"] if m else "member"))

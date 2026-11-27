@@ -46,6 +46,11 @@ def call(fn, *args):
     """Server call for the normal "do something" flows. {"ok": False, "error"} replies are expected problems
     (a missing name, something private): show them and return None."""
     r = anvil.server.call(fn, *args)
+    if isinstance(r, dict) and r.get("ok") is False and r.get("locked"):
+        from . import subscription   # a paid feature (server Billing.locked): show the plan offer instead of a toast
+        subscription.reset()
+        subscription.offer(r.get("feature"))
+        return None
     if isinstance(r, dict) and r.get("ok") is False:
         toast(r.get("error") or "That didn't work.", "error")
         return None

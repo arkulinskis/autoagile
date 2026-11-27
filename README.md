@@ -125,6 +125,17 @@ Jira-style column names.
 **For admins** (`#admin`; your admin email (App Secret `admin_emails`) becomes an admin on first sign-in): feedback inbox, users, **Crews**
 (every crew with owner and size; delete a real crew for abuse), demo data (remove / reload both demo crews).
 
+## Paid plan (per seat, off until Stripe is set up)
+
+Free: one crew with up to 5 people and 2 AI agents, with the board, backlog, sprints, roadmap and insights. The Crew plan
+is $5 per seat a month ($50 a year) with a 14-day trial, paid by the crew's owner (members are covered by the owner's
+plan): more people (6+), more AI agents (3 to 12), more crews, Reports and Jira import. Only new actions are checked, so
+crews, people and agents that already exist keep working; demo crews and admins are never locked.
+It is **off until the App Secret `stripe_secret_key` is set** (then the app behaves exactly as before). Checks live in
+`server_code/Billing.py` (crew_paid, seats_ok, locked); the shared kit is `Subscriptions.py` + `client_code/subscription.py`,
+prices in `server_code/subscriptions_config.py`, admin view under Admin -> Paid plans, Profile -> Plan and billing.
+Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/autoagile`.

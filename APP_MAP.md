@@ -57,6 +57,7 @@ around them with an offset instead of whole files.
   the agent brief. `Metrics.review_stats` = the trust meter (get_agents) and the lane's LCDs. `Standup.py`: get_standup,
   status_link, public_status (no user, rate-limited); status codes in app_settings, no table change. Review page keys
   ignore the Shell's g-chords (`_g` timestamp).
+- **Paid plan (branch `payments`, 2026-11-27):** `server_code/Billing.py` checks per crew (owner pays; FREE_AGENTS 2, FREE_SEATS 5 in subscriptions_config.py) in join_crew, create_crew (2nd crew), create_agent (3rd+), get_reports, import_cards (Jira). Locked replies carry `locked`; `state.call` opens `subscription.offer()`. Kit: Subscriptions.py, subscription.py, Dialogs/PlanOffer + PlanAdmin.
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)

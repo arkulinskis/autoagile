@@ -10,6 +10,7 @@ from anvil.tables import app_tables
 from . import common as C
 from . import Model as M
 from . import Metrics
+from . import Billing
 
 MAX_CARDS = 4000
 
@@ -17,6 +18,8 @@ MAX_CARDS = 4000
 @anvil.server.callable(require_user=True)
 def get_reports(team_id):
     t, me, role = M.access(team_id)
+    if not Billing.crew_paid(t, me):
+        return Billing.locked(t, me, "Reports")
     rows = sorted(app_tables.cards.search(team=t), key=lambda c: c["created"] or C.now())[-MAX_CARDS:]
     cols = M.columns_of(t)
     cards = []

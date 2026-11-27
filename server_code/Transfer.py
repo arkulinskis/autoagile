@@ -17,6 +17,7 @@ from anvil.tables import app_tables
 from . import common as C
 from . import Model as M
 from . import Gates
+from . import Billing
 
 MAX_BATCH = 250
 TYPE_MAP = {"bug": "bug", "defect": "bug", "incident": "bug", "problem": "bug", "story": "story", "user story": "story",
@@ -85,6 +86,8 @@ def import_cards(team_id, items, opts=None):
     if C.rate_limited("import_cards", 60, 3600):
         return C.fail("That's a lot of imports this hour. Try again later.")
     opts = opts if isinstance(opts, dict) else {}
+    if C.text(opts.get("from"), 30).lower() == "jira" and not Billing.crew_paid(t, me):
+        return Billing.locked(t, me, "Jira import")
     history = opts.get("history", True) is not False
     make_epics = opts.get("epics", True) is not False
     label = C.text(opts.get("from"), 30) or "import"
