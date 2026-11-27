@@ -13,7 +13,7 @@ from anvil.js import window
 
 from . import state
 
-_s = {"status": None, "who": None}
+_s: dict = {"status": None, "who": None}
 
 
 def _who():
