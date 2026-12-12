@@ -326,7 +326,7 @@ def _body():
     try:
         v = json.loads(b or "{}")
     except ValueError:
-        return {}
+        return None  # malformed JSON: the caller answers 400 instead of running the op without its data
     return v if isinstance(v, dict) else {}
 
 
@@ -346,7 +346,10 @@ def handle_http(op, query):
     auth = headers.get("authorization") or ""
     tok = auth[7:].strip() if auth.lower().startswith("bearer ") else (query or {}).get("token")
     data = {k: v for k, v in (query or {}).items() if k != "token"}
-    data.update(_body())
+    body = _body()
+    if body is None:
+        return _reply(400, {"ok": False, "error": "The request body isn't valid JSON."})
+    data.update(body)
     a = agent_for_token(tok)
     if a is None:
         return _reply(401, {"ok": False, "error": "Send your agent token: Authorization: Bearer aa_..."})
