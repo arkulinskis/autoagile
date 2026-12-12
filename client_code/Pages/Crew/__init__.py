@@ -169,7 +169,8 @@ class Crew(CrewTemplate):
         try:
             hours = int(self.review_hours.text or 24)
         except (TypeError, ValueError):
-            hours = 24
+            state.toast("Review alert hours must be a whole number.", "error")
+            return
         fields = {"webhook": self.webhook.text or "", "format": self.format_box.selected_value, "review_hours": hours, "kinds": self.kinds}
         if state.call("save_alerts", self.c["id"], fields) is not None:
             state.toast("Alert settings saved", "ok")
