@@ -58,7 +58,7 @@ SEO = {
    "Yes. Imports keep the dates, so forecasts start from real data."
   ]
  ],
- "site": "https://autoagile.anvil.app",
+ "site": "https://autoagile.arvioffice.com",
  "updated": "2026-11-16",
  "icon": "icon-512.png",
  "colors": {
