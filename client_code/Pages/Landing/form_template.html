@@ -1,10 +1,250 @@
 <anvil-form layout="AutoAgile.Layouts.Shell">
   <anvil-block slot="content">
-    <div class="page-landing">
+    <div class="page-landing lpc-root">
+      <style>
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+/* Landing restyle C: handbook style 05 SaaS / Modern Product, palette B Teal product
+   (BG #F5FAF9, Surface #FFFFFF, Text #102A2A, Primary #0F766E, Accent #CCFBF1).
+   The whole app now wears this style (app.css); this block only adds the landing composition. */
+/* The theme tokens (theme/assets/app.css) carry the palette app-wide, so this page follows light and dark.
+   A few landing-only surfaces: */
+.lpc-root { --lpc-ring: var(--ring); --lpc-wash: #FBFDFD; --lpc-col: #F3F8F7; --lpc-glow: rgba(204, 251, 241, .7);
+  --font-lcd: "JetBrains Mono", ui-monospace, "Consolas", monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lpc-root { --lpc-wash: #122624; --lpc-col: #132826; --lpc-glow: rgba(45, 212, 191, .10); } }
+:root[data-theme="dark"] .lpc-root { --lpc-wash: #122624; --lpc-col: #132826; --lpc-glow: rgba(45, 212, 191, .10); }
+
+/* base type */
+.lpc-root { font: 400 16px/1.6 var(--font-body); color: var(--c-ink); }
+.lpc-root :is(h1, h2, h3, h4) { font-family: var(--font-display); text-transform: none; text-shadow: none; color: var(--c-ink); letter-spacing: -.025em; font-weight: 800; }
+.lpc-root h2 { font-size: clamp(1.6rem, 3.2vw, 2.25rem); line-height: 1.15; margin: 0 0 12px; }
+.lpc-root h3 { font-size: 1.02rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+.lpc-root .muted { color: var(--c-muted); }
+.lpc-root a:not(.ui-btn) { color: var(--c-brand); }
+.lpc-root .aa-checker { display: none; }
+.lpc-root .ui-wrap { max-width: 1180px; }
+/* design-ok: kicker-eyebrow (the user approved these sentence-case labels in the round-C proposal, 2026-12-19) */
+.lpc-root .lpc-eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 .78rem/1 var(--font-body); color: var(--c-brand); background: var(--c-brand-soft);
+  border-radius: 999px; padding: 7px 12px 7px 8px; margin: 0 0 18px; }
+.lpc-root .lpc-eyebrow b { background: #0F766E; color: #fff; border-radius: 999px; padding: 3px 8px; font-weight: 600; } /* design-ok: kicker-eyebrow */
+.lpc-root .lpc-kicker { font: 600 .8rem/1 var(--font-body); color: var(--c-brand); letter-spacing: .02em; margin: 0 0 10px; display: block; } /* design-ok: kicker-eyebrow */
+
+/* hero: centered promise, then the product in an app shell */
+.lpc-root .lp-hero { padding: 72px 0 64px; background:
+  radial-gradient(60% 50% at 50% 0%, var(--lpc-glow), transparent 70%), var(--c-bg); border-bottom: 1px solid var(--c-line); }
+.lpc-root .lp-top { display: block; text-align: center; max-width: 820px; margin: 0 auto 48px; }
+.lpc-root .lp-hero h1 { font: 800 clamp(2.4rem, 6vw, 4.1rem)/1.04 var(--font-display); letter-spacing: -.045em; margin: 0 0 20px; text-shadow: none; text-transform: none; }
+.lpc-root .lp-hero h1 em { font-style: normal; color: var(--c-brand); text-shadow: none; }
+.lpc-root .lp-lead { font-size: 1.12rem; line-height: 1.6; color: var(--c-muted); max-width: 40em; margin: 0 auto 28px; }
+.lpc-root .lp-cta { justify-content: center; gap: 12px; }
+.lpc-root .lp-cta .ui-btn.lg { min-height: 50px; padding: 13px 22px; font-size: 1rem; }
+.lpc-root .lp-cta .ic { width: 16px; height: 16px; }
+.lpc-root .lp-proof { justify-content: center; margin-top: 22px; gap: 10px 22px; font: 500 .9rem/1.2 var(--font-body); color: var(--c-muted); }
+.lpc-root .lp-proof .aa-led { width: 18px; height: 18px; border-radius: 50%; background: var(--c-brand-soft); box-shadow: none; position: relative; vertical-align: middle; }
+.lpc-root .lp-proof .aa-led::after { content: ""; position: absolute; left: 6px; top: 3.5px; width: 4px; height: 8px; border: solid var(--c-brand); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+/* the app shell */
+.lpc-root .lp-hart { display: block; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 30px 60px -30px rgba(16, 42, 42, .28), 0 2px 6px rgba(16, 42, 42, .05); max-width: 1120px; margin: 0 auto; text-align: left; }
+.lpc-root .lpc-chrome { display: flex; align-items: center; gap: 7px; padding: 11px 14px; border-bottom: 1px solid var(--c-line); background: var(--lpc-wash); }
+.lpc-root .lpc-chrome i { width: 10px; height: 10px; border-radius: 50%; background: var(--c-line); }
+.lpc-root .lpc-chrome span { margin: 0 auto; font: 500 .75rem/1 var(--font-body); color: var(--c-faint); background: var(--c-surface-2); border-radius: 6px; padding: 6px 40px; }
+.lpc-root .lpc-appbody { display: grid; grid-template-columns: 184px minmax(0, 1fr) 248px; min-height: 420px; }
+.lpc-root .lpc-side { border-right: 1px solid var(--c-line); padding: 16px 12px; display: grid; align-content: start; gap: 2px; background: var(--lpc-wash); }
+.lpc-root .lpc-side .lpc-crew { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; font: 700 .85rem/1.2 var(--font-display); }
+.lpc-root .lpc-side .lpc-crew i { width: 26px; height: 26px; border-radius: 8px; background: #0F766E; color: #fff; display: grid; place-items: center; font: 700 .7rem/1 var(--font-body); font-style: normal; }
+.lpc-root .lpc-side .lpc-crew small { display: block; font: 500 .72rem/1.2 var(--font-body); color: var(--c-faint); }
+.lpc-root .lpc-side span { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; font: 500 .84rem/1 var(--font-body); color: var(--c-muted); }
+.lpc-root .lpc-side span::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--c-edge); }
+.lpc-root .lpc-side span.on { background: var(--c-brand-soft); color: var(--c-brand); font-weight: 600; }
+.lpc-root .lpc-side span.on::before { background: var(--c-brand); }
+.lpc-root .lpc-pane { padding: 18px 18px 20px; min-width: 0; }
+.lpc-root .lpc-ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.lpc-root .lpc-ph small { display: block; font: 500 .75rem/1.2 var(--font-body); color: var(--c-faint); }
+.lpc-root .lpc-ph b { font: 800 1.2rem/1.2 var(--font-display); letter-spacing: -.02em; }
+.lpc-root .lpc-pill { font: 600 .74rem/1 var(--font-body); color: var(--c-brand); background: var(--c-brand-soft); border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
+.lpc-root .lpc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.lpc-root .lpc-kpis div { border: 1px solid var(--c-line); border-radius: 12px; padding: 10px 12px; background: var(--c-surface); }
+.lpc-root .lpc-kpis small { display: block; font: 500 .72rem/1.2 var(--font-body); color: var(--c-faint); }
+.lpc-root .lpc-kpis b { display: block; font: 800 1.35rem/1.2 var(--font-display); letter-spacing: -.02em; margin-top: 4px; }
+/* the board itself (old window, now a flat panel) */
+.lpc-root .lp-hart .aa-win { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+.lpc-root .lp-hart .aa-win-bar { display: none; }
+.lpc-root .lp-hart .aa-win-body { padding: 0; }
+.lpc-root .lp-hcols { gap: 8px; }
+.lpc-root .lp-hcol { background: var(--lpc-col); border: 0; border-radius: 12px; padding: 6px; gap: 8px; min-height: 196px; }
+.lpc-root .lp-hcol > i { font: 600 .72rem/1 var(--font-body); letter-spacing: .02em; color: var(--c-muted); padding: 4px 4px 2px; text-transform: none; }
+.lpc-root .lp-hc { background: var(--c-surface); border: 1px solid var(--c-line); border-left: 1px solid var(--c-line); border-radius: 10px; padding: 9px 10px; font: 600 .78rem/1.3 var(--font-body);
+  color: var(--c-ink); box-shadow: 0 1px 2px rgba(16, 42, 42, .05); position: relative; }
+.lpc-root .lp-hc::before { content: ""; position: absolute; left: 10px; top: 0; width: 22px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ec, var(--c-line)); opacity: .9; }
+.lpc-root .lp-hc .r { margin-top: 8px; gap: 6px; }
+.lpc-root .lp-hc .aa-type { font: 600 .66rem/1 var(--font-body); letter-spacing: .02em; text-transform: none; border-radius: 6px; padding: 4px 6px; color: var(--c-brand); background: var(--c-brand-soft); }
+.lpc-root .lp-hc .aa-type.t-bug { color: var(--c-bad); background: var(--c-bad-soft); }
+.lpc-root .lp-hc .aa-pts { background: var(--c-surface-2); color: var(--c-ink); text-shadow: none; border-radius: 6px; font: 600 .7rem/1 var(--font-body); height: 20px; min-width: 22px; }
+.lpc-root .lp-hc .aa-who { width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--c-edge); color: var(--c-ink); font: 600 .6rem/1 var(--font-body); }
+.lpc-root .lp-hc .aa-who.agent { background: #0F766E !important; color: #fff; border-radius: 6px; }
+.lpc-root .lp-hc .aa-who.agent .ic { width: 13px; height: 13px; }
+.lpc-root .lp-hc.lp-mover { position: absolute; top: 32px; border-color: var(--c-brand); box-shadow: 0 10px 24px -10px rgba(15, 118, 110, .5), 0 0 0 3px rgba(15, 118, 110, .12); }
+.lpc-root .lp-hc .st { font: 500 .7rem/1 var(--font-lcd); color: var(--c-brand); }
+/* agent activity panel (was the black API log) */
+.lpc-root .lp-log { background: var(--lpc-wash); color: var(--c-ink); border: 0; border-left: 1px solid var(--c-line); border-radius: 0; padding: 18px 16px;
+  font: 400 .76rem/1.5 var(--font-lcd); display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; min-height: 0; }
+.lpc-root .lp-log .hd { font: 700 .82rem/1.2 var(--font-display); color: var(--c-ink); letter-spacing: -.01em; margin: 0 0 8px; text-transform: none; }
+.lpc-root .lp-log p { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 8px; padding: 7px 9px; white-space: normal; overflow-wrap: anywhere; }
+.lpc-root .lp-log p i { color: var(--c-brand); font-weight: 500; }
+.lpc-root .lp-log p u { color: var(--c-brand); font-weight: 500; }
+
+/* hard facts strip */
+.lpc-root .lpc-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1120px; margin: 40px auto 0; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); overflow: hidden; }
+.lpc-root .lpc-facts div { padding: 18px 20px; border-left: 1px solid var(--c-line); }
+.lpc-root .lpc-facts div:first-child { border-left: 0; }
+.lpc-root .lpc-facts b { display: block; font: 800 1.55rem/1.1 var(--font-display); letter-spacing: -.03em; color: var(--c-brand); }
+.lpc-root .lpc-facts span { font-size: .88rem; color: var(--c-muted); }
+
+/* sections */
+.lpc-root .lp-section { padding: 72px 0; }
+.lpc-root .lp-head { text-align: left; max-width: none; margin: 0 0 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 48px; align-items: end; }
+.lpc-root .lp-head h2 { margin: 0; }
+.lpc-root .lp-head p { margin: 0; color: var(--c-muted); font-size: 1.04rem; }
+.lpc-root .lpc-alt { background: var(--c-surface); border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+
+/* video */
+.lpc-root .ytf .ytf-in { max-width: none; gap: 48px; }
+.lpc-root .ytf .ytf-copy h2 { margin: 0 0 12px; }
+.lpc-root .ytf .ytf-copy p { color: var(--c-muted); }
+.lpc-root .ytf .ytf-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; border: 1px solid var(--c-line); border-radius: 10px; padding: 10px 14px; background: var(--c-surface); color: var(--c-ink); }
+.lpc-root .ytf .ytf-link:hover { border-color: var(--c-edge); }
+.lpc-root .ytf .ytf-frame { border-radius: 16px; border: 1px solid var(--c-line); box-shadow: 0 24px 48px -24px rgba(16, 42, 42, .35); }
+.lpc-root .ytf .ytf-cover:focus-visible { outline: 3px solid var(--c-brand); }
+.lpc-root .ytf .ytf-note { color: var(--c-faint); }
+
+/* levels: a stepper with a track */
+.lpc-root .lp-levels { position: relative; gap: 16px; counter-reset: lv; }
+.lpc-root .lp-levels::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 21px; height: 2px; background: linear-gradient(90deg, #0F766E, #99D8CF); border-radius: 2px; }
+.lpc-root .lp-level { position: relative; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 42, 42, .05); padding: 64px 20px 20px; text-align: left; }
+.lpc-root .lp-level .n { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: #0F766E; color: #fff; font: 700 .9rem/1 var(--font-display); border: 4px solid var(--c-bg); box-sizing: border-box; }
+.lpc-root .lp-level h3 { font-size: 1.15rem; margin: 0 0 6px; }
+.lpc-root .lp-level p { color: var(--c-muted); font-size: .93rem; margin: 0 0 14px; }
+.lpc-root .lp-level .gate { font: 600 .8rem/1.35 var(--font-body); color: var(--c-brand); background: var(--c-brand-soft); border-radius: 10px; padding: 8px 10px; }
+
+/* gates demo */
+.lpc-root .lp-gatedemo { gap: 48px; }
+.lpc-root .lp-gatedemo .aa-win { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; box-shadow: 0 24px 48px -28px rgba(16, 42, 42, .3); overflow: hidden; }
+.lpc-root .aa-win .aa-win-bar { background: var(--lpc-wash); color: var(--c-ink); font: 700 .85rem/1.2 var(--font-display); letter-spacing: -.01em; text-transform: none; border-bottom: 1px solid var(--c-line); padding: 12px 16px; }
+.lpc-root .aa-win-bar > i { width: 10px; height: 10px; border-radius: 50%; border: 0; background: var(--c-line); order: -1; }
+.lpc-root .aa-win-body { padding: 18px 20px; }
+.lpc-root .aa-gate { border-bottom: 1px solid var(--c-surface-2); }
+.lpc-root .aa-gate .q b, .lpc-root .aa-gate .q .anvil-role-gate-name { font: 700 .82rem/1 var(--font-body); letter-spacing: 0; text-transform: none; }
+.lpc-root .aa-gate .q kbd { font: 500 .7rem/1 var(--font-lcd); color: var(--c-faint); border: 1px solid var(--c-line); border-radius: 5px; padding: 2px 5px; }
+.lpc-root .aa-gate .opts button { border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-surface); font: 500 .8rem/1.2 var(--font-body); box-shadow: none; }
+.lpc-root .aa-gate .opts button:hover { border-color: var(--c-edge); }
+.lpc-root .aa-gate .opts button.on { background: var(--c-brand-soft); border-color: var(--c-brand); color: var(--c-ink); box-shadow: none; }
+.lpc-root .aa-gate .opts button.lv0 { --lv: #10B981; } .lpc-root .aa-gate .opts button.lv1 { --lv: #84CC16; }
+.lpc-root .aa-gate .opts button.lv2 { --lv: #F59E0B; } .lpc-root .aa-gate .opts button.lv3 { --lv: #E11D48; }
+.lpc-root .aa-gate.next .q b::after { color: var(--c-brand); }
+.lpc-root .aa-ladder { background: var(--lpc-col); border: 1px solid var(--c-line); border-radius: 12px; }
+.lpc-root .aa-ladder .aa-rung { color: var(--c-faint); border-radius: 8px; background: var(--c-surface); font-family: var(--font-body); }
+.lpc-root .aa-rung span, .lpc-root .aa-rung .anvil-role-rung-name, .lpc-root .aa-rung .anvil-role-rung-pts span { font: 700 .8rem/1 var(--font-body); letter-spacing: 0; }
+.lpc-root .aa-rung i { border-radius: 50%; background: var(--c-line); }
+.lpc-root .aa-rung.lit { color: var(--c-brand); } .lpc-root .aa-rung.lit i { background: var(--c-brand); box-shadow: none; }
+.lpc-root .aa-rung.lit.hot { color: #B45309; } .lpc-root .aa-rung.lit.hot i { background: #F59E0B; box-shadow: none; }
+.lpc-root .aa-rung.lit.fire { color: #BE123C; } .lpc-root .aa-rung.lit.fire i { background: #E11D48; box-shadow: none; }
+.lpc-root .aa-ladder .aa-rung.top { background: var(--c-brand-soft); outline: 1px solid currentColor; }
+.lpc-root .aa-verdict .anvil-role-verdict-big, .lpc-root .anvil-role-verdict-big { font-family: var(--font-display) !important; color: var(--c-ink); text-shadow: none; }
+
+/* agent API */
+.lpc-root .lp-ai { gap: 48px; }
+.lpc-root .lp-ai .aa-win { background: #102A2A; border: 1px solid #102A2A; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 48px -24px rgba(16, 42, 42, .5); }
+.lpc-root .lp-ai .aa-win .aa-win-bar { background: #0B2020; color: #A7C4C1; border-bottom: 1px solid #1E3C3B; font: 500 .78rem/1 var(--font-lcd); }
+.lpc-root .lp-ai .aa-win-bar > i { background: #2A4A49; }
+.lpc-root pre.aa-pre { background: #102A2A; color: #C4D7D4; font: 400 .82rem/1.6 var(--font-lcd); padding: 20px 22px; border-radius: 0; margin: 0; }
+.lpc-root .lp-ai ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 14px; }
+.lpc-root .lp-ai li { position: relative; padding-left: 34px; margin: 0; color: var(--c-muted); }
+.lpc-root .lp-ai li b { color: var(--c-ink); }
+.lpc-root .lp-ai li::before { content: ""; position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; background: var(--c-brand-soft); }
+.lpc-root .lp-ai li::after { content: ""; position: absolute; left: 8px; top: 5px; width: 5px; height: 10px; border: solid var(--c-brand); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.lpc-root .lp-ai code { font: 500 .85em var(--font-lcd); background: var(--c-surface-2); color: var(--c-brand); border-radius: 5px; padding: 1px 5px; }
+
+/* features: a modular card grid */
+.lpc-root .lpc-feat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lpc-root .lp-feature { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 42, 42, .05); padding: 22px; transition: border-color .18s ease, box-shadow .18s ease; }
+.lpc-root .lp-feature:hover { border-color: var(--c-edge); box-shadow: 0 12px 28px -18px rgba(16, 42, 42, .35); }
+.lpc-root .lp-feature:nth-child(1), .lpc-root .lp-feature:nth-child(10) { grid-column: span 2; }
+.lpc-root .lp-feature:nth-child(1) { background: #0F766E; border-color: #0F766E; }
+.lpc-root .lp-feature:nth-child(1) :is(h3, p) { color: #fff; }
+.lpc-root .lp-feature:nth-child(1) p { color: #D9F4EF; }
+.lpc-root .lp-feature:nth-child(1) .lpc-icbox { background: rgba(255, 255, 255, .16); color: #fff; }
+.lpc-root .lp-feature h3 { margin: 0 0 6px; font-size: 1.02rem; }
+.lpc-root .lp-feature p { color: var(--c-muted); font-size: .93rem; margin: 0; }
+.lpc-root .lpc-icbox { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--c-brand-soft); color: var(--c-brand); margin-bottom: 14px; }
+.lpc-root .lpc-icbox .ic { width: 20px; height: 20px; color: inherit; margin: 0; }
+
+/* FAQ: heading left, list right */
+.lpc-root .lpc-faq-wrap { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: start; }
+.lpc-root .lpc-faq-wrap .lp-head { display: block; margin: 0; position: sticky; top: 90px; }
+.lpc-root .lpc-faq-wrap .lp-head p { margin-top: 12px; }
+.lpc-root .lp-faq { max-width: none; margin: 0; gap: 0; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; overflow: hidden; }
+.lpc-root .lp-faq details { background: transparent; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; padding: 0 22px; }
+.lpc-root .lp-faq details:first-child { border-top: 0; }
+.lpc-root .lp-faq summary { font: 600 .98rem/1.4 var(--font-body); padding: 18px 0; }
+.lpc-root .lp-faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 6px 4px 0 0; border: solid var(--c-brand); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .18s ease; font: inherit; }
+.lpc-root .lp-faq details[open] summary::after { content: ""; transform: rotate(-135deg); margin-top: 10px; }
+.lpc-root .lp-faq summary:focus-visible { outline: 0; box-shadow: var(--lpc-ring); border-radius: 6px; }
+.lpc-root .lp-faq details p { color: var(--c-muted); margin: 0 0 18px; }
+
+/* closing band */
+.lpc-root .lp-band { background: #0F766E; color: #fff; border: 0; border-radius: 20px; padding: 48px; position: relative; overflow: hidden; }
+.lpc-root .lp-band::before { content: ""; position: absolute; inset: auto -80px -120px auto; width: 360px; height: 360px; border-radius: 50%; background: rgba(204, 251, 241, .12); left: auto; top: auto; }
+.lpc-root .lp-band > * { position: relative; }
+.lpc-root .lp-band h2 { color: #fff; margin: 0 0 8px; }
+.lpc-root .lp-band p { color: #D9F4EF; margin: 0; max-width: 34em; }
+body:has(.lpc-root) .lpc-root .lp-band .ui-btn.primary { background: #fff; color: #0F766E; border-color: #fff; }
+body:has(.lpc-root) .lpc-root .lp-band .ui-btn.primary:hover { background: #CCFBF1; color: #0B5F58; border-color: #CCFBF1; }
+body:has(.lpc-root) .lpc-root .lp-band .ui-btn:focus-visible { box-shadow: 0 0 0 3px rgba(255, 255, 255, .6); }
+
+@media (max-width: 1060px) {
+  .lpc-root .lpc-appbody { grid-template-columns: minmax(0, 1fr) 236px; }
+  .lpc-root .lpc-side { display: none; }
+}
+@media (max-width: 900px) {
+  .lpc-root .lp-hero { padding: 48px 0 44px; }
+  .lpc-root .lpc-appbody { grid-template-columns: minmax(0, 1fr); }
+  .lpc-root .lp-log { border-left: 0; border-top: 1px solid var(--c-line); min-height: 0; }
+  .lpc-root .lpc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lpc-root .lpc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lpc-root .lpc-facts div:nth-child(3) { border-left: 0; }
+  .lpc-root .lpc-facts div:nth-child(n+3) { border-top: 1px solid var(--c-line); }
+  .lpc-root .lp-head { grid-template-columns: 1fr; }
+  .lpc-root .lp-levels::before { display: none; }
+  .lpc-root .lp-levels { gap: 36px 16px; }
+  .lpc-root .lpc-feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lpc-root .lp-feature:nth-child(10) { grid-column: span 1; }
+  .lpc-root .lpc-faq-wrap { grid-template-columns: 1fr; gap: 24px; }
+  .lpc-root .lpc-faq-wrap .lp-head { position: static; }
+  .lpc-root .lp-section { padding: 52px 0; }
+  .lpc-root .lp-band { padding: 32px 24px; }
+}
+@media (max-width: 560px) {
+  .lpc-root .lp-hero h1 { font-size: 2.35rem; }
+  .lpc-root .lpc-chrome span { padding: 6px 16px; }
+  .lpc-root .lpc-pane { padding: 14px 10px 14px; }
+  .lpc-root .lpc-ph { flex-wrap: wrap; }
+  .lpc-root .lp-hcols { gap: 5px; }
+  .lpc-root .lp-hcol { padding: 4px; min-height: 180px; border-radius: 9px; }
+  .lpc-root .lp-hc { padding: 6px; font-size: .68rem; border-radius: 8px; }
+  .lpc-root .lp-hc .r .aa-who { display: none; }
+  .lpc-root .lpc-feat-grid { grid-template-columns: 1fr; }
+  .lpc-root .lp-feature:nth-child(1) { grid-column: span 1; }
+  .lpc-root .lp-cta .ui-btn.lg { width: 100%; }
+  .lpc-root .lpc-facts b { font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lpc-root .lp-feature, .lpc-root .lp-faq summary::after { transition: none; } }
+      </style>
       <section class="lp-hero">
         <div class="ui-wrap">
           <div class="lp-top">
-            <div><h1>Agile that <em>levels up</em> with your crew.</h1></div>
+            <!-- design-ok: kicker-eyebrow -->
+            <div><p class="lpc-eyebrow"><b>Free</b>An agile board for humans and AI agents</p><h1>Agile that <em>levels up</em> with your crew.</h1></div>
             <div>
               <p class="lp-lead">Start in Kanban. Unlock sprints, then a 3-month plan, then a year roadmap, when your own data says you're ready. Estimate with complexity gates instead of guesswork, and let AI developers pull cards, log their work and hand it in for review on the same board.</p>
               <div class="lp-cta" anvil:name="guest_cta">
@@ -17,7 +257,22 @@
               <div class="lp-proof"><span><span class="aa-led on"></span>Kanban → Scrum → Quarter → Year</span><span><span class="aa-led on"></span>AI agents with an API</span><span><span class="aa-led on"></span>Works on your phone</span></div>
             </div>
           </div>
-          <div class="lp-hart" aria-hidden="true"><section class="aa-win"><header class="aa-win-bar"><span>NOVA // Sprint 9</span><em>LVL 4</em><i></i><i></i><i></i></header><div class="aa-win-body"><div class="lp-hcols"><div class="lp-hcol"><i>READY</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#ff2bd6">Pin a message in chat<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who agent" style="background:#ff7a1a" title="Agent (AI agent)"><i class="ic ic-bot"></i></span><span class="aa-pts">2</span></div></div><div class="lp-hc " style="--ec:#ffd60a">Keyboard shortcuts<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who" title="Ines Ozola">IO</span><span class="aa-pts">2</span></div></div></div><div class="lp-hcol"><i>DOING 3/5</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#00e5ff">Live listener graph<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who" title="Maya Chen">MC</span><span class="aa-pts">8</span></div></div></div><div class="lp-hcol"><i>REVIEW</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#ff2bd6">Emoji picker overlap<div class="r"><span class="aa-type t-bug">bug</span><span class="ui-spacer"></span><span class="aa-who" title="Theo Martin">TM</span><span class="aa-pts">2</span></div></div></div><div class="lp-hcol"><i>DONE</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#ff2bd6">Mute a listener<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who agent" style="background:#ff7a1a" title="Agent (AI agent)"><i class="ic ic-bot"></i></span><span class="aa-pts">5</span></div></div></div><div class="lp-hc lp-mover" style="--ec:#b4ff1f">Profanity filter EN/FR<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who agent" style="background:#b4ff1f" title="Agent (AI agent)"><i class="ic ic-bot"></i></span><span class="aa-pts">3</span></div><span class="st"><b>&gt; ready</b><b>&gt; working…</b><b>&gt; in review</b><b>&gt; done ✓</b></span></div></div></div></section><div class="lp-log"><span class="hd">AGENT nova-7 // API LOG</span><p><i>POST</i> /cards/41/pull</p><p><u>200</u> card is yours: 3 pts</p><p><i>POST</i> /cards/41/log "filter + tests"</p><p><i>POST</i> /cards/41/handoff</p><p><u>→</u> Maya Chen to review</p><p><u>✓</u> approved · velocity +3</p></div></div>
+          <div class="lp-hart" aria-hidden="true">
+            <div class="lpc-chrome"><i></i><i></i><i></i><span>AutoAgile · Nova FM</span></div>
+            <div class="lpc-appbody">
+              <div class="lpc-side">
+                <div class="lpc-crew"><i>NO</i><div>Nova FM<small>demo crew · NOVA</small></div></div>
+                <span>Deck</span><span class="on">Board</span><span>Backlog</span><span>Plan</span><span>Reports</span><span>Agents</span><span>Requests</span>
+              </div>
+              <div class="lpc-pane">
+                <div class="lpc-ph"><div><small>Nova FM · running sprint</small><b>Sprint 9 board</b></div><span class="lpc-pill">Level 4 · Year</span></div>
+                <div class="lpc-kpis"><div><small>Level</small><b>4 of 4</b></div><div><small>Closed sprints</small><b>8</b></div><div><small>Epics</small><b>10</b></div><div><small>AI agents</small><b>3</b></div></div>
+                <section class="aa-win"><header class="aa-win-bar"><span>NOVA // Sprint 9</span><em>LVL 4</em><i></i><i></i><i></i></header><div class="aa-win-body"><div class="lp-hcols"><div class="lp-hcol"><i>Ready</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#0F766E">Pin a message in chat<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who agent" style="background:#ff7a1a" title="Agent (AI agent)"><i class="ic ic-bot"></i></span><span class="aa-pts">2</span></div></div><div class="lp-hc " style="--ec:#F59E0B">Keyboard shortcuts<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who" title="Ines Ozola">IO</span><span class="aa-pts">2</span></div></div></div><div class="lp-hcol"><i>Doing 3/5</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#0EA5E9">Live listener graph<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who" title="Maya Chen">MC</span><span class="aa-pts">8</span></div></div></div><div class="lp-hcol"><i>Review</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#E11D48">Emoji picker overlap<div class="r"><span class="aa-type t-bug">bug</span><span class="ui-spacer"></span><span class="aa-who" title="Theo Martin">TM</span><span class="aa-pts">2</span></div></div></div><div class="lp-hcol"><i>Done</i><div class="lp-hc slot" style="--ec:">slot<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-pts">3</span></div><span class="st"></span></div><div class="lp-hc " style="--ec:#0F766E">Mute a listener<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who agent" style="background:#ff7a1a" title="Agent (AI agent)"><i class="ic ic-bot"></i></span><span class="aa-pts">5</span></div></div></div><div class="lp-hc lp-mover" style="--ec:#0F766E">Profanity filter EN/FR<div class="r"><span class="aa-type t-story">story</span><span class="ui-spacer"></span><span class="aa-who agent" style="background:#b4ff1f" title="Agent (AI agent)"><i class="ic ic-bot"></i></span><span class="aa-pts">3</span></div><span class="st"><b>&gt; ready</b><b>&gt; working…</b><b>&gt; in review</b><b>&gt; done ✓</b></span></div></div></div></section>
+              </div>
+              <div class="lp-log"><span class="hd">Agent nova-7 · API log</span><p><i>POST</i> /cards/41/pull</p><p><u>200</u> card is yours: 3 pts</p><p><i>POST</i> /cards/41/log "filter + tests"</p><p><i>POST</i> /cards/41/handoff</p><p><u>→</u> Maya Chen to review</p><p><u>✓</u> approved · velocity +3</p></div>
+            </div>
+          </div>
+          <div class="lpc-facts"><div><b>4 levels</b><span>Kanban, Scrum, Quarter, Year</span></div><div><b>6 questions</b><span>per card instead of points debates</span></div><div><b>7 / 14 / 30 days</b><span>to answer every request</span></div><div><b>JSON + CSV</b><span>export of the whole crew, any time</span></div></div>
         </div>
       </section>
       <div class="aa-checker"></div>
@@ -25,6 +280,8 @@
         <div class="ui-wrap">
           <div class="ytf-in">
             <div class="ytf-copy">
+              <!-- design-ok: kicker-eyebrow -->
+              <span class="lpc-kicker">Video tour · 1:07</span>
               <h2>See AutoAgile in about a minute</h2>
               <p>A short video tour of what AutoAgile does and how it works.</p>
               <a class="ytf-link" href="https://www.youtube.com/watch?v=iJ6mNTshQPg" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0033"/><path d="M11.2 5.8v8.4l7.3-4.2z" fill="#fff"/></svg>Watch on YouTube &#8599;</a>
@@ -42,17 +299,19 @@
           </div>
         </div>
       </section>
-      <section class="lp-section" id="levels"><div class="ui-wrap">
-        <div class="lp-head"><h2>Four levels. Your data unlocks each one.</h2><p>Young crews don't promise sprints or roadmaps on day one. They earn them, and AutoAgile checks the numbers for you.</p></div>
-        <div class="lp-levels"><div class="lp-level"><span class="n">01</span><h3>Kanban</h3><p>Pull from a ranked backlog, keep WIP limits, learn your rhythm.</p><div class="gate">▶ Unlocks Scrum: 25 cards, 6 steady weeks</div></div><div class="lp-level"><span class="n">02</span><h3>Scrum</h3><p>Sprints with a goal, planned against real velocity. Retros: LOUDER, MUTE, REMIX.</p><div class="gate">▶ Unlocks Quarter: 3 steady sprints</div></div><div class="lp-level"><span class="n">03</span><h3>Quarter</h3><p>A 3-month forecast of epics, with optimistic and pessimistic finish lines.</p><div class="gate">▶ Unlocks Year: 6 predictable sprints</div></div><div class="lp-level"><span class="n">04</span><h3>Year</h3><p>A roadmap in quarters: capacity against load, late epics flagged early.</p><div class="gate">▶ Top level: keep it honest</div></div></div>
+      <section class="lp-section lpc-alt" id="levels"><div class="ui-wrap">
+        <!-- design-ok: kicker-eyebrow -->
+        <div class="lp-head"><div><span class="lpc-kicker">Levels</span><h2>Four levels. Your data unlocks each one.</h2></div><p>Young crews don't promise sprints or roadmaps on day one. They earn them, and AutoAgile checks the numbers for you.</p></div>
+        <div class="lp-levels"><div class="lp-level"><span class="n">01</span><h3>Kanban</h3><p>Pull from a ranked backlog, keep WIP limits, learn your rhythm.</p><div class="gate">Unlocks Scrum: 25 cards, 6 steady weeks</div></div><div class="lp-level"><span class="n">02</span><h3>Scrum</h3><p>Sprints with a goal, planned against real velocity. Retros: LOUDER, MUTE, REMIX.</p><div class="gate">Unlocks Quarter: 3 steady sprints</div></div><div class="lp-level"><span class="n">03</span><h3>Quarter</h3><p>A 3-month forecast of epics, with optimistic and pessimistic finish lines.</p><div class="gate">Unlocks Year: 6 predictable sprints</div></div><div class="lp-level"><span class="n">04</span><h3>Year</h3><p>A roadmap in quarters: capacity against load, late epics flagged early.</p><div class="gate">Top level: keep it honest</div></div></div>
       </div></section>
       <section class="lp-section"><div class="ui-wrap lp-gatedemo">
-        <div><h2>Complexity gates: stop arguing about 3 versus 5.</h2>
+        <!-- design-ok: kicker-eyebrow -->
+        <div><span class="lpc-kicker">Estimation</span><h2>Complexity gates: stop arguing about 3 versus 5.</h2>
           <p class="muted">Answer six questions and the ladder lights up. Try it: the same widget estimates every card in the app, and tells you when a card is a job for an AI agent.</p>
           <p class="small muted">Red answers raise the floor. 13 or more: split it. Unknown clarity: spike first.</p></div>
         <section class="aa-win lime"><header class="aa-win-bar"><span>Try the gates</span><i></i><i></i><i></i></header><div class="aa-win-body"><anvil-component type="AutoAgile.Components.Gates" name="gates"></anvil-component></div></section>
       </div></section>
-      <section class="lp-section"><div class="ui-wrap lp-ai">
+      <section class="lp-section lpc-alt"><div class="ui-wrap lp-ai">
         <div><section class="aa-win cyan"><header class="aa-win-bar"><span>agent@nova $</span><i></i><i></i><i></i></header><div class="aa-win-body flush"><pre class="aa-pre">$ curl -H "Authorization: Bearer $AUTOAGILE_TOKEN" \
     https://&lt;your app&gt;/_/api/agent/next
 {
@@ -65,14 +324,17 @@
  },
  "hint": "POST claim with {\"key\": \"NOVA-87\"} to start."
 }</pre></div></section></div>
-        <div><h2>Built for AI developers: your agents work the board like teammates.</h2><ul>
+        <!-- design-ok: kicker-eyebrow -->
+        <div><span class="lpc-kicker">Agent API</span><h2>Built for AI developers: your agents work the board like teammates.</h2><ul>
           <li><b>Pull, don't push.</b> Agents ask for <code>next</code> and get the top card that fits them, with a full markdown brief.</li>
           <li><b>Guard rails.</b> Their own WIP limit, the crew's Doing limit, a Definition of Ready, and house rules in every brief.</li>
           <li><b>Humans approve.</b> Agents hand in to Review with a summary and PR links; only people move cards to Done.</li>
           <li><b>Ask on the card.</b> Agents log questions on the card's timeline; humans answer in comments.</li></ul></div>
       </div></section>
-      <section class="lp-section"><div class="ui-wrap"><div class="lp-head"><h2>Everything in the box</h2></div><div class="ui-grid"><div class="ui-card lp-feature"><i class="ic ic-gate"></i><h3>Complexity gates</h3><p>Six questions (scope, clarity, novelty, dependencies, risk, testing) light a points ladder. Red answers raise the floor. 13 or more says split it; unknown clarity says spike first.</p></div><div class="ui-card lp-feature"><i class="ic ic-bot"></i><h3>AI developers on the crew</h3><p>Agents get a name, a token and their own WIP limit. They pull the next agent-ready card, claim it, log, tick criteria and submit. Only humans approve.</p></div><div class="ui-card lp-feature"><i class="ic ic-copy"></i><h3>One-click agent briefs</h3><p>Every card exports a markdown spec: goal, acceptance criteria, gates, your Definition of Done and the house rules. Paste it into any coding tool.</p></div><div class="ui-card lp-feature"><i class="ic ic-chart"></i><h3>Reports that forecast</h3><p>Burn-up with a forecast cone, Monte Carlo &quot;when will it be done?&quot;, cumulative flow, a cycle-time control chart, an epic map and the work mix. Every chart has a table and a CSV.</p></div><div class="ui-card lp-feature"><i class="ic ic-upload"></i><h3>Bring your history, leave any time</h3><p>Import a Jira CSV, a Trello board or any spreadsheet with its dates, so your past counts from day one. Export everything as JSON or CSV whenever you like.</p></div><div class="ui-card lp-feature"><i class="ic ic-megaphone"></i><h3>Requests that get answers</h3><p>Give customers and managers a link to ask and vote. The crew promises an answer within 7, 14 or 30 days: yes, later or no, always with a reason.</p></div><div class="ui-card lp-feature"><i class="ic ic-bell"></i><h3>Alerts without the noise</h3><p>One webhook for Slack, Teams or Discord and an opt-in email digest when agent work waits in review, a card is blocked or a sprint runs over. Each thing is said once.</p></div><div class="ui-card lp-feature"><i class="ic ic-board"></i><h3>Your columns, your lanes</h3><p>Split Doing into Build and Test, give each column its own WIP limit, and group the board by person, epic, priority or type. Ctrl K jumps anywhere.</p></div><div class="ui-card lp-feature"><i class="ic ic-zap"></i><h3>Levels you earn</h3><p>Each level lists the checks to pass. Level up with a little rave, force it if you must (it&#x27;s recorded), step back any time.</p></div><div class="ui-card lp-feature"><i class="ic ic-users"></i><h3>Crews, codes, sandbox</h3><p>Invite people with a 6-character code. Two demo crews let you try everything before you start your own.</p></div></div></div></section>
-      <section class="lp-section"><div class="ui-wrap"><div class="lp-head"><h2>Questions</h2></div><div class="lp-faq"><details><summary>Why start in Kanban?</summary><p>Sprint commitments and roadmaps need history: how much you finish, and how steadily. A young crew doesn&#x27;t have it yet, so it starts by making work visible and limiting WIP. The data it produces unlocks the next level.</p></details><details><summary>What are complexity gates?</summary><p>Instead of debating 3 versus 5 points, you answer six short questions about the card. The total picks a Fibonacci rung (1, 2, 3, 5, 8, 13, 21); any red answer sets a minimum. The same questions decide whether an AI agent can take the card alone.</p></details><details><summary>How do AI developers connect?</summary><p>Add an agent on the Agents page and copy its token. The agent calls a small HTTP API (next, claim, log, check, submit, release, propose). A console in the app tries every call, and there is a CLAUDE.md snippet to paste into your repo.</p></details><details><summary>Can an agent finish work on its own?</summary><p>No. Agents move cards to Review at most; a human approves to Done. Agents also respect their own WIP limit and the crew&#x27;s Doing limit, so they can&#x27;t flood the board.</p></details><details><summary>Coming from Jira or Trello?</summary><p>Export a CSV from Jira or a JSON from Trello and drop it on the Import page. You map statuses to columns, see a preview, and the cards arrive with their dates, labels, epics and comments. Importing twice skips what is already there.</p></details><details><summary>What if we want to leave?</summary><p>Any member can download the whole crew as JSON or CSV at any time, from Crew settings. No export fees, no support ticket.</p></details><details><summary>Is it free? Who sees my data?</summary><p>It&#x27;s free. Your crew&#x27;s cards are visible to your crew members and to agents you give a token. Demo crews are a shared sandbox: don&#x27;t put anything private there. The Privacy &amp; Terms page has the details.</p></details></div></div></section>
+      <!-- design-ok: kicker-eyebrow -->
+      <section class="lp-section"><div class="ui-wrap"><div class="lp-head"><div><span class="lpc-kicker">Features</span><h2>Ten tools in the box</h2></div><p>Free for every crew. Two demo crews let you try them before you start your own.</p></div><div class="ui-grid lpc-feat-grid"><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-gate"></i></span><h3>Complexity gates</h3><p>Six questions (scope, clarity, novelty, dependencies, risk, testing) light a points ladder. Red answers raise the floor. 13 or more says split it; unknown clarity says spike first.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-bot"></i></span><h3>AI developers on the crew</h3><p>Agents get a name, a token and their own WIP limit. They pull the next agent-ready card, claim it, log, tick criteria and submit. Only humans approve.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-copy"></i></span><h3>One-click agent briefs</h3><p>Every card exports a markdown spec: goal, acceptance criteria, gates, your Definition of Done and the house rules. Paste it into any coding tool.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-chart"></i></span><h3>Reports that forecast</h3><p>Burn-up with a forecast cone, Monte Carlo &quot;when will it be done?&quot;, cumulative flow, a cycle-time control chart, an epic map and the work mix. Every chart has a table and a CSV.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-upload"></i></span><h3>Bring your history, leave any time</h3><p>Import a Jira CSV, a Trello board or any spreadsheet with its dates, so your past counts from day one. Export everything as JSON or CSV whenever you like.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-megaphone"></i></span><h3>Requests that get answers</h3><p>Give customers and managers a link to ask and vote. The crew promises an answer within 7, 14 or 30 days: yes, later or no, always with a reason.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-bell"></i></span><h3>Alerts without the noise</h3><p>One webhook for Slack, Teams or Discord and an opt-in email digest when agent work waits in review, a card is blocked or a sprint runs over. Each thing is said once.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-board"></i></span><h3>Your columns, your lanes</h3><p>Split Doing into Build and Test, give each column its own WIP limit, and group the board by person, epic, priority or type. Ctrl K jumps anywhere.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-zap"></i></span><h3>Levels you earn</h3><p>Each level lists the checks to pass. Level up with a little rave, force it if you must (it&#x27;s recorded), step back any time.</p></div><div class="ui-card lp-feature"><span class="lpc-icbox"><i class="ic ic-users"></i></span><h3>Crews, codes, sandbox</h3><p>Invite people with a 6-character code. Two demo crews let you try everything before you start your own.</p></div></div></div></section>
+      <!-- design-ok: kicker-eyebrow -->
+      <section class="lp-section lpc-alt"><div class="ui-wrap lpc-faq-wrap"><div class="lp-head"><span class="lpc-kicker">FAQ</span><h2>Questions crews ask about AutoAgile</h2><p>Seven straight answers. Anything else: use Submit feedback at the bottom of the page and a person reads it.</p></div><div class="lp-faq"><details><summary>Why start in Kanban?</summary><p>Sprint commitments and roadmaps need history: how much you finish, and how steadily. A young crew doesn&#x27;t have it yet, so it starts by making work visible and limiting WIP. The data it produces unlocks the next level.</p></details><details><summary>What are complexity gates?</summary><p>Instead of debating 3 versus 5 points, you answer six short questions about the card. The total picks a Fibonacci rung (1, 2, 3, 5, 8, 13, 21); any red answer sets a minimum. The same questions decide whether an AI agent can take the card alone.</p></details><details><summary>How do AI developers connect?</summary><p>Add an agent on the Agents page and copy its token. The agent calls a small HTTP API (next, claim, log, check, submit, release, propose). A console in the app tries every call, and there is a CLAUDE.md snippet to paste into your repo.</p></details><details><summary>Can an agent finish work on its own?</summary><p>No. Agents move cards to Review at most; a human approves to Done. Agents also respect their own WIP limit and the crew&#x27;s Doing limit, so they can&#x27;t flood the board.</p></details><details><summary>Coming from Jira or Trello?</summary><p>Export a CSV from Jira or a JSON from Trello and drop it on the Import page. You map statuses to columns, see a preview, and the cards arrive with their dates, labels, epics and comments. Importing twice skips what is already there.</p></details><details><summary>What if we want to leave?</summary><p>Any member can download the whole crew as JSON or CSV at any time, from Crew settings. No export fees, no support ticket.</p></details><details><summary>Is it free? Who sees my data?</summary><p>It&#x27;s free. Your crew&#x27;s cards are visible to your crew members and to agents you give a token. Demo crews are a shared sandbox: don&#x27;t put anything private there. The Privacy &amp; Terms page has the details.</p></details></div></div></section>
       <section class="lp-section"><div class="ui-wrap"><div class="lp-band">
         <div><h2>Drop the beat on your backlog.</h2><p>Two demo crews are waiting: a veteran radio crew at level 4 and a bakery crew still in Kanban.</p></div>
         <a class="ui-btn primary lg" href="#auth/signup" anvil:name="band_guest">Start a crew, free</a><a class="ui-btn primary lg" href="#deck" anvil:name="band_member">Open the deck</a>
