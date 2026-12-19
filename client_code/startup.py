@@ -8,7 +8,7 @@ from . import session_guard
 
 session_guard.start()  # an expired server session reloads quietly instead of "Session expired, refresh now"
 
-LEGAL_THEME = {"accent": "#5a00e0"}  # colours for the Privacy & Terms page (match --c-brand in app.css)
+LEGAL_THEME = {"accent": "#0F766E"}  # colours for the Privacy & Terms page (match --c-brand in app.css)
 
 
 def _go(name, arg=None):
