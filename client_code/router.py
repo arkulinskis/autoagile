@@ -15,7 +15,7 @@ from anvil.js import window
 from . import state
 
 PAGES = {
-    "landing": (None, "Welcome"),
+    "landing": (None, "An agile board for humans and AI developers"),
     "auth": ("guest", "Sign in"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
