@@ -179,7 +179,7 @@ def card_dict(c, full=False):
          "epic": {"id": c["epic"].get_id(), "title": c["epic"]["title"], "color": c["epic"]["color"]} if c["epic"] else None,
          "sprint": {"id": c["sprint"].get_id(), "name": c["sprint"]["name"], "state": c["sprint"]["state"]} if c["sprint"] else None,
          "labels": c["labels"] or [], "blocked": bool(c["blocked"]), "blocked_reason": c["blocked_reason"] or "",
-         "fit": gate.get("fit"), "verdict": gate.get("verdict"), "ready": ready["passed"], "ready_total": ready["total"],
+         "fit": gate.get("fit"), "verdict": gate.get("verdict"), "review_weight": Gates.review_weight(a), "ready": ready["passed"], "ready_total": ready["total"],
          "agent_ready": ready["ready"], "acc_done": sum(1 for x in acc if x.get("done")), "acc_total": len(acc),
          "age": days_since(c["moved_at"]), "created": C.iso(c["created"]), "started": C.iso(c["started"]),
          "done_at": C.iso(c["done_at"]), "review_at": C.iso(c["review_at"]), "column": c["column"], "source": c["source"] or "",
@@ -224,7 +224,15 @@ def log(team, kind, text, card=None, user=None, agent=None, when=None, demo=Fals
 
 
 def delete_team_rows(t):
-    """Delete a crew and everything in it (children first)."""
+    """Delete a crew and everything in it (children first), its public links and its GitHub webhook included."""
+    from . import GitHub, ShipLog   # they import this module
+    GitHub.forget(t)
+    ShipLog.forget(t)
+    code = C.get_setting("status_of:" + t.get_id())
+    for key in ["flow:" + t.get_id(), "pack:" + t.get_id(), "status_of:" + t.get_id()] + (["status:" + code] if code else []):
+        row = app_tables.app_settings.get(key=key)
+        if row is not None:
+            row.delete()
     for table in ("alerts", "requests", "events", "cards", "sprints", "epics", "agents", "members"):
         for r in getattr(app_tables, table).search(team=t):
             r.delete()

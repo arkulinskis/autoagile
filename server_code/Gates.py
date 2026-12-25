@@ -95,6 +95,22 @@ def agent_fit(a, points):
     return "human"
 
 
+REVIEW = {"light": 1, "normal": 2, "heavy": 3}   # what a card adds to the reviewers' load
+
+
+def review_weight(answers):
+    """How much work a card gives the person who reviews it: {level, load, why}, or None before the gates are answered.
+    Scope, risk and verify decide. It is a guide to spread the load, not a time in hours (client copy: aa.review_weight)."""
+    a = clean(answers)
+    if len(a) < len(GATE_IDS):
+        return None
+    total = a["scope"] + a["risk"] + a["verify"]
+    level = "heavy" if total >= 6 or a["risk"] == 3 or a["verify"] == 3 else "normal" if total >= 3 else "light"
+    top = max(("risk", "verify", "scope"), key=lambda k: a[k])
+    gate = [g for g in GATES if g["id"] == top][0]
+    return {"level": level, "load": REVIEW[level], "why": "%s: %s" % (gate["name"], gate["opts"][a[top]])}
+
+
 def readiness(card):
     """Definition of Ready for an AI developer. card: dict with body, acceptance, gates, points, blocked."""
     a = clean(card.get("gates") or {})

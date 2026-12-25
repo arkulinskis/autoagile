@@ -10,6 +10,7 @@ from . import Cards
 from . import Sprints
 from . import Alerts
 from . import Requests
+from . import Flow
 
 
 @anvil.server.callable(require_user=True)
@@ -75,6 +76,7 @@ def get_deck(team_id):
     weeks = [w["count"] for w in wk[:-1]]
     return {"crew": {"id": t.get_id(), "name": t["name"], "key": t["key"], "mission": t["mission"] or "", "demo": bool(t["is_demo"]),
                      "role": role},
+            "flow": Flow.snapshot(t, Flow.FREE_DAYS, cards), "quiet": Flow.quiet_cards(t, cards),
             "level": M.level_info(level), "maturity": mat,
             "stats": {"this_week": wk[-1]["count"], "per_week": round(Metrics.mean(weeks), 1) if weeks else 0,
                       "spark": [w["count"] for w in wk], "cycle": round(Metrics.percentile(cyc, 0.5), 1) if cyc else None,

@@ -54,11 +54,12 @@ def sprint_brief(s):
             "cards": len(pts), "committed": s["committed"] or 0}
 
 
-def apply_move(c, status, user=None, agent=None, column=None):
+def apply_move(c, status, user=None, agent=None, column=None, by=None):
     """Change a card's status (stage) and keep its timestamps right (started, review_at, done_at).
-    column: a column id inside that stage (None = the stage's first column)."""
+    column: a column id inside that stage (None = the stage's first column). by: who did it when it is neither a
+    member nor an agent (the GitHub webhook)."""
     old, old_col = c["status"], c["column"]
-    who = C.name_of(user) if user is not None else (agent["name"] if agent is not None else "Someone")
+    who = C.name_of(user) if user is not None else (agent["name"] if agent is not None else by or "Someone")
     if old == status:
         if column is None or column == old_col:
             return False
@@ -563,7 +564,7 @@ def packet(c):
             facts.append({"name": gt["name"], "text": gt["opts"][gates[gt["id"]]], "level": gates[gt["id"]]})
     since = c["review_at"] or c["moved_at"]
     fb = review_feedback(c)
-    return {"card": {k: d[k] for k in ("id", "key", "title", "type", "priority", "points", "assignee", "acc_done", "acc_total",
+    return {"card": {k: d[k] for k in ("id", "key", "title", "type", "priority", "points", "review_weight", "assignee", "acc_done", "acc_total",
                                        "links", "blocked", "blocked_reason", "review_at", "epic")},
             "acceptance": d["acceptance"],
             "summary": (sub["text"] or "") if sub is not None else "",

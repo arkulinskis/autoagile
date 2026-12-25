@@ -81,6 +81,7 @@ class HttpResponse(object):
 class _Request(object):
     def __init__(self):
         self.headers, self.remote_address, self.origin, self.body, self.query_params = {}, "127.0.0.1", "http://localhost", None, {}
+        self.method = "GET"
 
     def body_json(self):
         import json
@@ -117,6 +118,10 @@ ORIGIN = ["https://app-test.anvil.app"]
 
 def get_app_origin(*a):
     return ORIGIN[0]
+
+
+def get_api_origin(*a):
+    return ORIGIN[0] + "/_/api"
 
 
 class _Session(object):

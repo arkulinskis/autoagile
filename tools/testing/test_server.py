@@ -597,6 +597,151 @@ ok(call("delete_card", c1))
 ok(call("delete_crew", rkt, "rkt"))
 assert C_row(T.teams, rkt) is None
 
+# ---------------------------------------------------------------------------------- New Dawn: flow, brake, GitHub, MCP, ship log, pack
+import hashlib  # noqa: E402
+import hmac  # noqa: E402
+as_user(ana)
+nd = ok(call("create_crew", "Dawn", "DWN"))["crew"]["id"]
+nd_row = T.teams.get_by_id(nd)
+r = ok(call("create_agent", nd, "Dusk", "Claude Code", 2))
+tok, dusk = r["token"], T.agents.get_by_id(r["agent"]["id"])
+GOOD = {"scope": 0, "clarity": 0, "novelty": 0, "deps": 0, "risk": 0, "verify": 1}
+
+
+def ready_card(title):
+    c = ok(call("quick_add", nd, title))["card"]
+    ok(call("estimate_card", c["id"], GOOD))
+    ok(call("move_card", c["id"], "ready"))
+    return T.cards.get_by_id(c["id"])
+
+
+d1, d2, d3 = ready_card("First thing"), ready_card("Second thing"), ready_card("Third thing")
+G = M["Gates"]
+assert G.review_weight(GOOD)["level"] == "light" and G.review_weight(dict(GOOD, risk=3))["level"] == "heavy" and G.review_weight({}) is None
+AG = M["Agents"]
+ok(AG.agent_op(dusk, "claim", {"key": "DWN-1"}))
+ok(AG.agent_op(dusk, "submit", {"key": "DWN-1", "summary": "All done and tested"}))
+ok(call("update_crew", nd, {"wip": {"ready": 8, "doing": 4, "review": 1}}))
+assert AG.agent_op(dusk, "next")["card"]["key"] == "DWN-2", "the brake is off by default"
+ok(call("set_brake", nd, True))
+nx = AG.agent_op(dusk, "next")
+assert nx["card"] is None and nx["brake"], nx
+assert AG.agent_op(dusk, "claim", {"key": "DWN-2"})["status"] == 409 and d2["status"] == "ready"
+fl = call("get_flow", nd, 30)["flow"]
+assert fl["diagnosis"]["stage"] == "review" and fl["brake"]["holding"] and fl["line"][-1]["review"] == 1, fl["diagnosis"]
+ok(call("set_brake", nd, False))
+ok(AG.agent_op(dusk, "claim", {"key": "DWN-2"}))
+bad(call("take_back", d3.get_id()))
+ok(call("take_back", d2.get_id()))
+assert d2["status"] == "ready" and d2["assignee_agent"] is None
+as_user(bob)
+for f, a in (("get_flow", ()), ("set_brake", (True,)), ("get_github", ()), ("github_connect", ()), ("get_shiplog", ()), ("pack_status", ()), ("pack_checkout", ())):
+    assert denied(f, nd, *a), f
+as_user(ana)
+
+gh = ok(call("github_connect", nd))
+secret, hook = gh["secret"], gh["github"]["path"].split("/")[-1]
+assert "secret" not in call("get_github", nd)
+req = anvil.server.request
+n_del = [0]
+
+
+def deliver(event, data, sign=secret, hook=hook, did=None):
+    n_del[0] += 1
+    req.method, req.body = "POST", json.dumps(data)
+    req.headers = {"Content-Type": "application/json", "X-GitHub-Event": event, "X-GitHub-Delivery": did or "d%d" % n_del[0]}
+    if sign:
+        req.headers["X-Hub-Signature-256"] = "sha256=" + hmac.new(sign.encode(), req.body.encode(), hashlib.sha256).hexdigest()
+    return anvil.server.ENDPOINTS["/github/:hook"](hook=hook)
+
+
+def pull(title, action="closed", merged=True, by=(2, "User"), author=1, base="main", body="", n=7):
+    return {"action": action, "repository": {"name": "app", "default_branch": "main"}, "pull_request": {
+        "number": n, "title": title, "body": body, "html_url": "https://github.com/x/app/pull/%d" % n, "head": {"ref": "work"}, "base": {"ref": base},
+        "merged": merged, "user": {"id": author, "login": "opener"}, "merged_by": {"id": by[0], "login": "rev", "type": by[1]} if merged else None}}
+
+
+assert deliver("ping", {}, sign=None).status == 401 and deliver("ping", {}, sign="wrong").status == 401
+assert deliver("ping", {}, hook="nope").status == 404 and deliver("ping", {}).status == 200
+assert deliver("pull_request", pull("DWN-1 first", "opened", False)).status == 200
+assert d1["links"][-1]["url"].endswith("/pull/7") and d1["status"] == "review"
+deliver("pull_request", pull("DWN-1", by=(9, "Bot")))
+assert d1["status"] == "review", "a bot's merge approves nothing"
+deliver("pull_request", pull("DWN-1", by=(1, "User")))
+assert d1["status"] == "review", "an agent's card isn't approved by the account that opened the pull request"
+deliver("pull_request", pull("DWN-1", base="dev"))
+assert d1["status"] == "review", "only the main branch counts"
+ok(call("move_card", d2.get_id(), "review"))
+x = deliver("pull_request", pull("XDWN-3 mentions", body="Closes DWN-1, DWN-2. See also DWN-3"), did="same")
+assert d1["status"] == "done" and d2["status"] == "done" and d3["status"] == "ready", x.body
+assert deliver("pull_request", pull("DWN-3"), did="same").body.find("Already") > 0
+ok(call("github_disconnect", nd))
+assert deliver("ping", {}).status == 404
+
+
+def mcp(method, params=None, rid=1, token=tok, headers=None, verb="POST"):
+    msg = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+    if rid is not None:
+        msg["id"] = rid
+    req.method, req.body = verb, json.dumps(msg)
+    req.headers = dict({"Content-Type": "application/json"}, **(headers or {}))
+    if token:
+        req.headers["Authorization"] = "Bearer " + token
+    r = anvil.server.ENDPOINTS["/mcp"]()
+    return r.status, json.loads(r.body) if r.body else None
+
+
+assert mcp("tools/list", token=None)[0] == 401 and mcp("tools/list", verb="GET")[0] == 405
+assert mcp("tools/list", headers={"Origin": "https://evil.example"})[0] == 403
+assert mcp("initialize", {"protocolVersion": "2025-06-18"})[1]["result"]["protocolVersion"] == "2025-06-18"
+assert mcp("notifications/initialized", rid=None) == (202, None)
+tools = mcp("tools/list")[1]["result"]["tools"]
+assert {x["name"] for x in tools} == set(AG.OPS)
+r = mcp("tools/call", {"name": "claim", "arguments": {"key": "DWN-3"}})[1]["result"]
+assert not r["isError"] and r["content"][0]["text"].startswith("# DWN-3") and d3["status"] == "doing"
+r = mcp("tools/call", {"name": "claim", "arguments": {"key": "DWN-1"}})[1]["result"]
+assert r["isError"] and "Done" in r["content"][0]["text"]
+assert mcp("tools/call", {"name": "approve"})[1]["error"]["code"] == -32602
+meta = {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}}
+hd = {"MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "server/discover"}
+assert "2026-07-28" in mcp("server/discover", meta, headers=hd)[1]["result"]["supportedVersions"]
+assert mcp("tools/list", meta, headers=hd)[1]["error"]["code"] == -32020
+old = {"_meta": {"io.modelcontextprotocol/protocolVersion": "1900-01-01"}}
+st, r = mcp("tools/list", old, headers={"MCP-Protocol-Version": "1900-01-01"})
+assert st == 400 and r["error"]["code"] == -32022
+
+sl = call("get_shiplog", nd)
+wk0 = sl["weeks"][0]["week"]
+assert len(sl["weeks"][0]["lines"]) == 2
+bad(call("publish_week", nd, wk0, "", [{"key": "DWN-3", "text": "Not finished"}]))
+lg = ok(call("publish_week", nd, wk0, "A <good> week", [{"key": "DWN-1", "text": "You can now do the first thing"}]))["log"]
+as_user(None)
+pub = ok(call("public_shiplog", lg["code"]))
+assert "DWN" not in json.dumps(pub["weeks"]) and pub["weeks"][0]["lines"][0]["text"].startswith("You can")
+rss = anvil.server.ENDPOINTS["/shiplog/:code"](code=lg["code"])
+assert rss.status == 200 and "<good>" not in rss.body
+import xml.dom.minidom  # noqa: E402
+xml.dom.minidom.parseString(rss.body)
+
+# the pack: locked per crew once a key is set, opened by a session made for that crew
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_abc"
+bad(call("public_shiplog", lg["code"]))
+as_user(ana)
+assert call("pack_status", nd)["on"] is False and call("get_flow", nd, 60)["flow"]["days"] == 7
+assert bad(call("publish_week", nd, wk0, "", [{"key": "DWN-1", "text": "x"}]))["pack"]
+HTTP.REPLIES["https://api.stripe.com/"] = {"id": "cs_test_dawn1", "url": "https://checkout.stripe.com/x"}
+ok(call("pack_checkout", nd))
+assert call("pack_status", nd)["on"] is False, "starting a checkout unlocks nothing"
+T.lifetime_purchases.add_row(user=ana, email="ana@example.com", status="paid", amount=4900, currency="USD", session="cs_test_dawn1",
+                             payment_intent="pi_1", created=now, updated=now, note=None)
+other = ok(call("create_crew", "Dusk", "DSK"))["crew"]["id"]
+assert call("pack_status", nd)["on"] and not call("pack_status", other)["on"], "one pack, one crew"
+ok(call("delete_crew", other, "DSK"))
+assert call("get_flow", nd, 60)["flow"]["days"] == 60
+del anvil.secrets.SECRETS["stripe_secret_key"]
+ok(call("delete_crew", nd, "DWN"))
+assert not [r for r in T.app_settings.search() if nd in r["key"] or r["value"] == nd and not r["key"].startswith("pack_session")], "a deleted crew leaves no links behind"
+
 # ---------------------------------------------------------------------------------- admin + demo removal
 as_user(admin)
 ov = call("admin_overview")
@@ -630,7 +775,7 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept"}
+PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "public_status", "public_shiplog"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

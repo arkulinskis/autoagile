@@ -18,12 +18,14 @@ with `Authorization: Bearer <token>`:
 
 agent_console() runs the same operations from the Agents page, so people can try it without a token.
 """
+import datetime as dt
 import hashlib
 import json
 import secrets
 
 import anvil.server
 from anvil.tables import app_tables
+import anvil.tables.query as q
 
 from . import common as C
 from . import Model as M
@@ -31,13 +33,14 @@ from . import Gates
 from . import Cards
 from . import Alerts
 from . import Metrics
+from . import Flow
 
 KINDS = ["Claude Code", "Codex", "Cursor agent", "Copilot agent", "Devin", "Custom agent"]
 OPS = {"whoami": "GET", "next": "GET", "cards": "GET", "card": "GET", "claim": "POST", "log": "POST", "check": "POST",
        "submit": "POST", "release": "POST", "propose": "POST"}
 DOCS = {
     "whoami": "Who you are, your crew, its house rules and Definition of Done.",
-    "next": "The best card for you right now, with its markdown brief. Claim it to start.",
+    "next": "The best card for you right now, with its markdown brief. Claim it to start. `yours` lists what you already hold in Doing: finish that first.",
     "cards": "Cards in a column: ?status=ready (default), doing, review, backlog or done.",
     "card": "One card and its brief: ?key=NOVA-12.",
     "claim": "Take a Ready card: {\"key\": \"NOVA-12\"}. Moves it to Doing.",
@@ -210,11 +213,19 @@ def agent_op(a, op, data=None, base=None):
     if not a["active"]:
         return _err("%s is paused by the crew. Ask a human to resume it." % a["name"], 423)
     Alerts.sweep(t)
+    if OPS[op] == "POST":
+        minute = C.now() - dt.timedelta(minutes=1)
+        if len(app_tables.events.search(actor_agent=a, created=q.greater_than(minute))) >= 60:
+            return _err("That's 60 changes in a minute. Slow down and try again shortly.", 429)
     if op == "next":
+        held = [M.card_key(x) for x in app_tables.cards.search(assignee_agent=a, status="doing")]
+        stop = Flow.brake_message(t)
+        if stop:
+            return {"ok": True, "card": None, "brake": True, "yours": held, "message": stop}
         c = _next(a)
         if c is None:
-            return {"ok": True, "card": None, "message": "Nothing is ready for agents right now. Ready cards need gates that say AGENT SOLO or AGENT + HUMAN."}
-        return {"ok": True, "card": _brief_card(c, base), "hint": "POST claim with {\"key\": \"%s\"} to start." % M.card_key(c)}
+            return {"ok": True, "card": None, "yours": held, "message": "Nothing is ready for agents right now. Ready cards need gates that say AGENT SOLO or AGENT + HUMAN."}
+        return {"ok": True, "card": _brief_card(c, base), "yours": held, "hint": "POST claim with {\"key\": \"%s\"} to start." % M.card_key(c)}
     if op == "cards":
         st = data.get("status") or "ready"
         if st not in M.STATUSES:
@@ -252,6 +263,9 @@ def agent_op(a, op, data=None, base=None):
         wip = dict(M.DEFAULT_WIP, **(t["wip"] or {}))
         if len(app_tables.cards.search(team=t, status="doing")) >= wip["doing"]:
             return _err("Doing is at the crew's WIP limit (%d). Help finish something instead." % wip["doing"], 409)
+        stop = Flow.brake_message(t)
+        if stop:
+            return _err(stop, 409)
         c.update(assignee_agent=a, assignee_user=None)
         Cards.apply_move(c, "doing", agent=a)
         return {"ok": True, "card": _brief_card(c, base), "message": "%s is yours. Go." % key}
