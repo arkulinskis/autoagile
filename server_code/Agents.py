@@ -149,6 +149,22 @@ def delete_agent(agent_id):
     return C.ok()
 
 
+def lessons(t, days=60, most=6):
+    """Why people sent agents' work back lately, newest first. The Agents page can turn one into a house rule."""
+    since, out = C.now() - dt.timedelta(days=days), []
+    rows = [e for e in app_tables.events.search(team=t, kind="review")
+            if e["created"] is not None and e["created"] >= since and (e["text"] or "").startswith(Metrics.SENT_BACK)]
+    for e in sorted(rows, key=lambda e: e["created"], reverse=True):
+        c = e["card"]
+        if c is None or c["assignee_agent"] is None:
+            continue
+        out.append({"card_id": c.get_id(), "key": M.card_key(c), "agent": c["assignee_agent"]["name"], "when": C.iso(e["created"]),
+                    "reason": e["text"][len(Metrics.SENT_BACK):].lstrip(" :")})
+        if len(out) >= most:
+            break
+    return out
+
+
 @anvil.server.callable(require_user=True)
 def get_agents(team_id):
     t, me, role = M.access(team_id)
@@ -162,7 +178,7 @@ def get_agents(team_id):
     ready = [c for c in app_tables.cards.search(team=t, status="ready") if Gates.readiness(M.card_dict(c, full=True))["ready"]]
     return {"crew": {"id": t.get_id(), "key": t["key"], "name": t["name"], "demo": bool(t["is_demo"])},
             "agents": agents, "kinds": KINDS, "feed": [M.event_dict(e) for e in feed[:40]],
-            "review": [M.card_dict(c) for c in review], "review_health": trust["crew"], "agent_ready": len(ready), "rules": t["agent_rules"] or "",
+            "review": [M.card_dict(c) for c in review], "review_health": trust["crew"], "agent_ready": len(ready), "rules": t["agent_rules"] or "", "lessons": lessons(t),
             "ops": [{"op": k, "method": v, "doc": DOCS[k]} for k, v in OPS.items()]}
 
 

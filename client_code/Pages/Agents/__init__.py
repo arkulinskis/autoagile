@@ -42,6 +42,8 @@ class Agents(AgentsTemplate):
         if not self.crew:
             return
         self.lines = []
+        self.saved_rules = None
+        self.lessons_panel.add_event_handler("x-rule", self._lesson)
         self.hist, self.hi = [], -1
         self.console_id = state.store_get("ag.console", None)
         self.agents_panel.add_event_handler("x-agent", self._agent_action)
@@ -80,7 +82,11 @@ class Agents(AgentsTemplate):
             self.prompt_label.text = "%s@%s $" % (cur[0]["name"].replace(" ", "").lower(), key.lower())
             self.cmd.placeholder = "next · claim %s-12 · log %s-12 text · submit %s-12 summary" % (key, key, key)
         self._draw_term()
-        self.rules_box.text = d["rules"]
+        if self.saved_rules is None or (self.rules_box.text or "") == self.saved_rules:
+            self.rules_box.text = d["rules"]   # a reload never wipes rules somebody is still typing
+        self.saved_rules = d["rules"]
+        self.lessons_panel.items = d["lessons"]
+        self.lessons_box.visible = bool(d["lessons"])
         self.base.text = base + "/agent/<op>"
         state.set_attr(self.manifest_link, "href", base + "/agent/manifest")
         self.ops_panel.items = d["ops"]
@@ -178,7 +184,23 @@ class Agents(AgentsTemplate):
     @handle("rules_button", "click")
     def rules_button_click(self, **event_args):
         if state.call("update_crew", self.crew["id"], {"agent_rules": self.rules_box.text or ""}) is not None:
+            self.saved_rules = self.rules_box.text or ""
             state.toast("House rules saved", "ok")
+
+    def _lesson(self, reason, **event_args):
+        """Put the reason in the box as a new line. A person rewords it and saves; nothing changes by itself."""
+        text = (self.rules_box.text or "").rstrip()
+        line = "- " + " ".join(reason.split())
+        if line in text:
+            state.toast("It's already in the rules")
+            return
+        if len(text) + len(line) > 2990:
+            state.toast("The rules are full (3,000 characters). Shorten them first.", "error")
+            return
+        self.rules_box.text = (text + "\n" + line) if text else line
+        anvil.js.get_dom_node(self.rules_box).scrollIntoView({"block": "center"})
+        self.rules_box.focus()
+        state.toast("Added as a new line. Reword it so it fits every card, then save.")
 
     @handle("copy_mcp", "click")
     def copy_mcp_click(self, **event_args):

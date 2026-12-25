@@ -44,6 +44,8 @@
           <section class="aa-win lime"><header class="aa-win-bar"><span>House rules (in every brief)</span><i></i><i></i><i></i></header><div class="aa-win-body ui-stack">
             <anvil-component type="TextArea" name="rules_box" prop:height="110"></anvil-component>
             <div class="ui-row end"><anvil-component type="Button" name="rules_button" prop:text="Save rules" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
+            <div anvil:name="lessons_box"><h3 class="ls-head">Why work came back</h3><p class="small muted flat-top">Reasons people gave in the last 60 days. Make one a rule and every agent reads it before it starts.</p>
+              <anvil-component type="RepeatingPanel" name="lessons_panel" prop:item_template="AutoAgile.Items.LessonRow" prop:role='["fl-rows"]'></anvil-component></div>
           </div></section>
         </div>
         <div class="ui-stack">

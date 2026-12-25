@@ -778,6 +778,9 @@ as_user(admin)
 ok(call("demo_load"))
 ok(call("demo_load"))
 assert len(T.teams.search()) == 2, "reloading replaces the demo instead of doubling it"
+nova = T.teams.get(key="NOVA")
+why = call("get_agents", nova.get_id())["lessons"]
+assert 1 <= len(why) <= 6 and all(w["reason"] and not w["reason"].startswith("Sent back") and w["agent"] for w in why), why
 
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
