@@ -13,6 +13,7 @@ the demo also deletes anything real people added inside the demo crews.
 """
 import datetime as dt
 import random
+import time
 
 from anvil.tables import app_tables
 
@@ -37,11 +38,26 @@ SAFE = ["scope", "novelty"]
 
 
 def state():
-    return C.get_setting("demo", "never")  # "never" | "loaded" | "removed"
+    return C.get_setting("demo", "never")  # "never" | "loading" | "loaded" | "removed"
 
 
 def ensure_loaded():
-    if state() == "never":
+    """The first visitor loads the demo. Someone who arrives in the same seconds waits for it: a second load would delete
+    the rows the first one is still writing."""
+    now = state()
+    if now == "never":
+        C.set_setting("demo", "loading")
+        try:
+            load()
+        except Exception:
+            C.set_setting("demo", "never")   # so the next visitor tries again
+            raise
+    elif now == "loading":
+        for _ in range(40):
+            time.sleep(0.5)
+            if state() != "loading":
+                return
+        print("DemoData: the first load didn't finish in 20 seconds; loading again")
         load()
 
 
