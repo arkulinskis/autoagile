@@ -365,8 +365,8 @@ def _nova(rng, U, now, today):
             ("Show the current song in the browser tab", 1, u303, 58, 43, "The tab title follows the song; it stops when playback stops."),
             ("Unit tests for the schedule parser", 3, claude, 47, 31, "Cover daylight-saving changes and shows that cross midnight."),
             ("Copy link button on the station page", 1, u303, 34, 20, "Copies the station's address and says so.")]:
-        b.add(title, p, "review", solo=True, created=now - dt.timedelta(hours=t0 + 6), started=H(t0), review_at=H(t1), moved_at=H(t1),
-              assignee_agent=who, epic=E["web"], body=body, acceptance=[{"text": "Behaves as described", "done": True}, {"text": "Covered by a test", "done": True}])
+        b.add(title, p, "review", solo=True, created=now - dt.timedelta(hours=t0 + 6), started=now - dt.timedelta(hours=t0),
+              review_at=now - dt.timedelta(hours=t1), moved_at=now - dt.timedelta(hours=t1), sprint=act, assignee_agent=who, epic=E["web"], body=body, acceptance=[{"text": "Behaves as described", "done": True}, {"text": "Covered by a test", "done": True}])
     b.write()
     _requests(t, U, now, b, [
         ("Let listeners tip the show host", "Our hosts would love a tip jar during live shows.", "sam", 17, 6, "open", "", None),
