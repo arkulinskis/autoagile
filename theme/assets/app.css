@@ -2002,3 +2002,24 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 .bd-open .bd-body.drop { background: color-mix(in srgb, var(--c-brand) 14%, transparent); border-radius: 12px; }
 .bd-open .bd-banner { background: none; border: 0; padding: 0; margin-bottom: 18px; }
 .bd-open .bd-grid { gap: 0 18px; }
+/* two weeks ahead (#flow) */
+.fl-ahead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px clamp(32px, 6vw, 88px); align-items: center; margin-top: 40px; }
+.fl-ahead h2 { font: 800 1.2rem/1.2 var(--font-display); letter-spacing: -.02em; margin: 0 0 12px; }
+.fl-step { display: flex; align-items: center; gap: 16px; margin: 18px 0 12px; }
+.anvil-role-fl-perday { font: 800 1.5rem/1.1 var(--font-display); letter-spacing: -.03em; min-width: 116px; text-align: center; font-variant-numeric: tabular-nums; }
+.anvil-role-fl-result { color: var(--c-ink); }
+@media (max-width: 860px) { .fl-ahead { grid-template-columns: minmax(0, 1fr); } }
+/* a field you can read but not change (a guest looking at a crew) */
+.ui :is(textarea, input, select):disabled { background: transparent; color: var(--c-muted); -webkit-text-fill-color: currentColor; opacity: 1; cursor: not-allowed; }
+/* tags keep their padding (.ui .anvil-label sets it to 0) */
+.ui .anvil-label:is(.anvil-role-aa-type, .anvil-role-aa-fit) { padding: 4px 9px; white-space: nowrap; }
+.ui .anvil-label.anvil-role-badge { padding: 4px 10px; justify-content: center; }
+.ui .anvil-label.anvil-role-cd-key { padding: 6px 10px; }
+.ui .anvil-label.anvil-role-rq-st { padding: 5px 9px; }
+.ui .anvil-label.anvil-role-rq-link { padding: 10px 12px; }
+.ui .anvil-role-rq-vote > button { width: 64px; font-size: .95rem; line-height: 1.2; white-space: normal; overflow: visible; }
+.ui .anvil-role-rq-vote > button span { white-space: normal; overflow: visible; text-overflow: clip; }
+.fl-step .anvil-role-fl-perday, .fl-step .anvil-role-fl-perday > span { text-align: center; justify-content: center; }
+/* open pages need air between columns where the boxes used to be */
+.aa-open :is(.cr-grid, .pl-two, .in-grid, .rq-grid, .cd-grid) { column-gap: clamp(24px, 4vw, 56px); }
+.aa-open .bl-sprints { column-gap: clamp(20px, 3vw, 40px); }

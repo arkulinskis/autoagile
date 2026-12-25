@@ -30,6 +30,19 @@
           <p class="small muted">Median time from hand-in to approval, last 60 days. The size comes from the scope, risk and verify gates.</p>
         </section>
       </div>
+      <section class="fl-ahead" anvil:name="ahead_box">
+        <div>
+          <h2>The review pile, two weeks ahead</h2>
+          <anvil-component type="Label" name="ahead_text" prop:role='["pl-text"]'></anvil-component>
+          <div class="fl-step" role="group" aria-label="Reviews a day">
+            <anvil-component type="Button" name="less" prop:text="Fewer" prop:role='["btn", "btn-sm"]'></anvil-component>
+            <anvil-component type="Label" name="per_day" prop:role='["fl-perday"]'></anvil-component>
+            <anvil-component type="Button" name="more" prop:text="More" prop:role='["btn", "btn-sm"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="ahead_result" prop:role='["pl-text", "fl-result"]'></anvil-component>
+        </div>
+        <anvil-component type="AutoAgile.Components.Chart" name="ahead_chart"></anvil-component>
+      </section>
       <section class="fl-quiet" anvil:name="quiet_box">
         <h2>Agents that went quiet</h2>
         <p class="muted flat-top">These cards are in Doing, but their agent hasn't called for a while. Take one back and it returns to Ready for anyone.</p>

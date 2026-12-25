@@ -11,11 +11,11 @@ class RequestRow(RequestRowTemplate):
     def __init__(self, **properties):
         super().__init__(**properties)
         r = self.item
-        self.vote.text = "%d VOTES" % r["votes"]
+        self.vote.text = state.plural(r["votes"], "vote")
         self.vote.role = ["rq-vote", "on"] if r["voted"] else ["rq-vote"]
         self.vote.enabled = bool(r.get("can_vote"))
         state.set_control_attr(self.vote, "aria-pressed", "true" if r["voted"] else "false")
-        state.set_control_attr(self.vote, "aria-label", "%s (%d votes)" % ("Remove your vote" if r["voted"] else "Vote", r["votes"]))
+        state.set_control_attr(self.vote, "aria-label", "%s (%s)" % ("Remove your vote" if r["voted"] else "Vote", state.plural(r["votes"], "vote")))
         if r["status"] == "open":
             if r.get("overdue"):
                 self.st.text, cls = "overdue by %dd" % max(1, -r.get("due_in", 0)), "late"
