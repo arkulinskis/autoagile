@@ -1990,3 +1990,6 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 .sp-week .anvil-role-pl-head { font-size: 1.15rem; } .sp-week h3 { font: 700 1rem/1.3 var(--font-display); margin: 0 0 6px; } .sp-group { margin-bottom: 18px; } .anvil-role-sp-lines { white-space: pre-line; line-height: 1.75; } .anvil-role-sp-intro { margin-bottom: 16px; font-size: 1.05rem; white-space: pre-line; } .sp-made { margin: 30px 0; font-size: .9rem; }
 .pack-offer .anvil-role-stat-num { font: 800 2.2rem/1.1 var(--font-display); letter-spacing: -.03em; } .pack-offer .anvil-label { white-space: pre-line; }
 @media (max-width: 860px) { .fl-two, .sl-two, .sp-week { grid-template-columns: minmax(0, 1fr); } .sl-line { grid-template-columns: auto minmax(0, 1fr); } .sl-line .anvil-role-fl-facts { grid-column: 2; } .pl-say .ui-btn { width: 100%; justify-content: center; } }
+.ui a.ui-btn .anvil-label, .ui a.ui-btn .anvil-label span { display: inline; margin: 0; padding: 0; font: inherit; }
+.rv-item :is(.anvil-role-rv-fact, .anvil-role-rv-wait) { padding: 5px 9px; }
+.aa-open .aa-head { margin-bottom: 26px; }

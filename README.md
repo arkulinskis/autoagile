@@ -22,8 +22,7 @@ WIP limits per column, sprint length, Definition of Done, leave or delete (type 
 open sandbox for every signed-in person: **NOVA** (Nova FM, level 4, 8 closed sprints, 3 agents) and **PIXL** (Pixel
 Bakery, level 1 Kanban, 4 of 6 checks towards Scrum). The header's crew chip switches crews.
 
-**Deck** (`#deck`, home): LCD stats (cards this week + sparkline, average per week, median cycle time, Doing vs WIP,
-Review vs WIP), a scrolling agent ticker, "Needs a human" (Review + blocked), your cards, alerts (over WIP, stale work,
+**Deck** (`#deck`, home): the 3D pipeline of the last 7 days with one plain diagnosis, the week's numbers, "Needs a human" (Review + blocked), your cards, alerts (over WIP, stale work,
 reviews waiting over a day, unestimated Ready cards, sprint ending/over, level-up available), the maturity meter, the
 sprint burndown, agents with live state, and the live feed.
 
@@ -87,6 +86,24 @@ work, house rules (in every brief), an **agent console** that runs the real API 
 `cards review`, `claim NOVA-12`, `log NOVA-12 text`, `check NOVA-12 0`, `submit NOVA-12 summary`, `release`, `propose`),
 the HTTP API reference with curl examples, a CLAUDE.md snippet, and the agent feed.
 
+**MCP** (`<app>/_/api/mcp`, Streamable HTTP, JSON answers; server_code/Mcp.py): the same ten operations as tools for Claude
+Code, Codex, Cursor and others, with the same tokens and limits. The Agents page and the token dialog show the setup.
+
+**Where work waits** (`#flow`; Flow.py, `theme/assets/aa-nd.js`, Components/Pipeline): every card as a block in Ready, Doing,
+Review and Done, rebuilt from the dates on the cards, with a time slider (7 days free, 60 in the Crew Pack), the pace per
+stage and the wait per review size. The **review brake** (a switch per crew, off by default) gives agents no new card while
+Review is at its limit. Cards whose agent stopped calling for 4 hours can be taken back.
+
+**GitHub** (`#github`; GitHub.py): a webhook per crew, signed with HMAC-SHA256; unsigned calls are refused. Pull requests are
+linked to every card they name (free). A person's merge into the default branch approves cards in Review (Crew Pack). Bots
+never approve; an agent's card isn't approved when one account opened and merged, unless the owner allows it.
+
+**Ship log** (`#shiplog`; public page `#shipped/<code>`, RSS `<app>/_/api/shiplog/<code>`; ShipLog.py): a weekly draft from
+finished cards. Copying it is free, the public page is in the Crew Pack. Only the published text is public.
+
+**Crew Pack** ($49 once per crew; Pack.py, lifetime_config.py): merges approve cards, the public ship log, 60 days of
+pipeline. Without the App Secret `stripe_secret_key` everything is free. Demo crews always have it.
+
 **Agent HTTP API** (`<app>/_/api/agent/<op>`, `Authorization: Bearer aa_…` or `?token=`): `whoami`, `next`, `cards`,
 `card`, `claim`, `log`, `check`, `submit`, `release`, `propose`, plus `manifest` (no token). Agents respect their own WIP
 limit and the crew's Doing limit (409), paused agents get 423, bad tokens 401. Agents never move cards to Done.
@@ -132,7 +149,8 @@ Jira-style column names.
    (anvil.yaml adds it; alert digests use it).
 3. Open the app in the editor. If it shows a **Schema Mismatch** alert, choose **"The schema of the source code is correct"** so Anvil creates the tables.
 4. **Run** it and sign up with **your admin email** (App Secret `admin_emails`) straight away (that account becomes the admin).
-5. **Publish** (Publish → public URL, or your own domain).
+5. To sell the Crew Pack: App Secret `stripe_secret_key` (and `stripe_webhook_secret` for the webhook). Leave them out to keep everything free.
+6. **Publish** (Publish → public URL, or your own domain).
 
 <!-- libraries:start -->
 ## Libraries and outside services

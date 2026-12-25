@@ -80,7 +80,7 @@ class Deck(DeckTemplate):
         self.agents_panel.items = d["agents"]
         self.agents_empty.visible = not d["agents"]
         self.agents_extra.text = str(len(d["agents"]))
-        self.feed_panel.items = d["feed"]
+        self.feed_panel.items = d["feed"][:8]
         self.feed_empty.visible = not d["feed"]
 
     def _flow(self, d):

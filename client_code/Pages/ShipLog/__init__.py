@@ -40,7 +40,8 @@ class ShipLog(ShipLogTemplate):
         self.lines_panel.items = [dict(x, i=i, group_name=group[x["group"]], host=self) for i, x in enumerate(self.lines)]
         self.empty.visible = not self.lines
         self.acts.visible = bool(self.lines) or bool(pub)
-        self.publish.visible = self.copy.visible = bool(self.lines)
+        self.copy.visible = bool(self.lines)
+        self.publish.visible = bool(self.lines) and not d["crew"]["demo"]
         self.publish.text = "Publish again" if pub else "Publish this week"
         self.unpublish.visible = bool(pub)
         code = d["code"]
