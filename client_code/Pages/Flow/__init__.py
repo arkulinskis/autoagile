@@ -77,13 +77,13 @@ class Flow(FlowTemplate):
         self.more.enabled = self.pick < 30
         ok = next((d for d, n in enumerate(then) if n <= self.limit), None)
         if ok is None:
-            t = "With %g approvals a day, Review is still over its limit in two weeks." % self.pick
+            t = "At %g a day, Review is still over its limit in two weeks." % self.pick
         elif then[-1] > self.limit:
-            t = "With %g approvals a day, Review goes over its limit within two weeks." % self.pick
+            t = "At %g a day, Review goes over its limit within two weeks." % self.pick
         elif ok == 0:
-            t = "With %g approvals a day, Review stays under its limit." % self.pick
+            t = "At %g a day, Review stays under its limit." % self.pick
         else:
-            t = "With %g approvals a day, Review is back at its limit in about %s." % (self.pick, state.plural(ok, "day"))
+            t = "At %g a day, Review is back at its limit in about %s." % (self.pick, state.plural(ok, "day"))
         if self.pick != self.need:
             t += " %g a day would do it within a week." % self.need if self.pile > self.limit else " %g a day keeps up." % self.need
         self.ahead_result.text = t + " This assumes hand-ins keep their pace."

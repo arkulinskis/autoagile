@@ -93,6 +93,10 @@ Code, Codex, Cursor and others, with the same tokens and limits. The Agents page
 Review and Done, rebuilt from the dates on the cards, with a time slider (7 days free, 60 in the Crew Pack), the pace per
 stage and the wait per review size. The **review brake** (a switch per crew, off by default) gives agents no new card while
 Review is at its limit. Cards whose agent stopped calling for 4 hours can be taken back.
+Below it, the review pile two weeks ahead: pick a number of approvals a day and see when Review is back under its limit.
+
+**Why work came back** (`#agents`; Agents.lessons, Items/LessonRow): the reasons people gave when they sent agents' work back, and
+one click to start a house rule from one. A person rewords and saves it; nothing changes by itself.
 
 **GitHub** (`#github`; GitHub.py): a webhook per crew, signed with HMAC-SHA256; unsigned calls are refused. Pull requests are
 linked to every card they name (free). A person's merge into the default branch approves cards in Review (Crew Pack). Bots

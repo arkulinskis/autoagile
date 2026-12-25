@@ -190,7 +190,8 @@ class Agents(AgentsTemplate):
     def _lesson(self, reason, **event_args):
         """Put the reason in the box as a new line. A person rewords it and saves; nothing changes by itself."""
         text = (self.rules_box.text or "").rstrip()
-        line = "- " + " ".join(reason.split())
+        words = " ".join(reason.split())
+        line = "- " + words[:1].upper() + words[1:]
         if line in text:
             state.toast("It's already in the rules")
             return
