@@ -2023,7 +2023,8 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 /* open pages need air between columns where the boxes used to be */
 .aa-open :is(.ag-two, .cr-grid, .pl-two, .in-grid, .rq-grid, .cd-grid) { column-gap: clamp(24px, 4vw, 56px); }
 .aa-open .bl-sprints { column-gap: clamp(20px, 3vw, 40px); }
-.ui .anvil-label:is(.anvil-role-aa-type, .anvil-role-aa-fit, .anvil-role-badge, .anvil-role-rq-st) > * { padding: 0; margin: 0; min-height: 0; line-height: 1.2; }
+.ui .anvil-label.anvil-role-aa-pts { padding: 0 6px; }
+.ui .anvil-label:is(.anvil-role-aa-type, .anvil-role-aa-fit, .anvil-role-aa-pts, .anvil-role-badge, .anvil-role-rq-st, .anvil-role-rv-fact, .anvil-role-rv-wait) > * { padding: 0; margin: 0; min-height: 0; line-height: 1.2; }
 /* why work came back (#agents) */
 .ls-head { font: 800 1.05rem/1.2 var(--font-display); margin: 10px 0 6px; }
 .ls-row { padding: 12px 0; } .anvil-role-ls-reason { font: 400 .95rem/1.5 var(--font-body); white-space: pre-line; overflow-wrap: anywhere; }
@@ -2031,8 +2032,8 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 /* the backlog on a phone: title and points, then the tags, then the key and the arrows */
 @media (max-width: 720px) {
   .ui .bl-row:not(.hd) { grid-template-columns: 26px minmax(0, 1fr) 36px; grid-template-areas: none; row-gap: 6px; }
-  .ui .bl-row > :nth-child(1) { grid-area: 1 / 1; } .bl-row > .tt { grid-area: 1 / 2; } .bl-row > .pt { grid-area: 1 / 3; }
+  .ui .bl-row .anvil-role-bl-rk { grid-area: 1 / 1; } .bl-row > .tt { grid-area: 1 / 2; } .bl-row > .pt { grid-area: 1 / 3; }
   .bl-row > .ft { grid-area: 2 / 2 / 3 / 4; }
-  .ui .bl-row:not(.hd) > :nth-child(2) { grid-area: 3 / 2 / 4 / 3; justify-self: start; white-space: nowrap; }
+  .ui .bl-row .anvil-role-bl-ky { grid-area: 3 / 2 / 4 / 3; justify-self: start; white-space: nowrap; }
   .bl-row > .acts { grid-area: 3 / 2 / 4 / 4; justify-self: end; }
 }
