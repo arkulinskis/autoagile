@@ -229,7 +229,7 @@ def delete_team_rows(t):
     GitHub.forget(t)
     ShipLog.forget(t)
     code = C.get_setting("status_of:" + t.get_id())
-    for key in ["flow:" + t.get_id(), "pack:" + t.get_id(), "status_of:" + t.get_id()] + (["status:" + code] if code else []):
+    for key in ["flow:" + t.get_id(), "reviewing:" + t.get_id(), "pack:" + t.get_id(), "status_of:" + t.get_id()] + (["status:" + code] if code else []):
         row = app_tables.app_settings.get(key=key)
         if row is not None:
             row.delete()

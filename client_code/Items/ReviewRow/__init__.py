@@ -55,12 +55,21 @@ class ReviewRow(ReviewRowTemplate):
         if fb:
             self.fb_head.text = "Last sent back by %s" % fb["who"]
             self.fb_text.text = fb["reason"]
+        on = p.get("reviewer")
+        self.take.visible = not on or on["me"]
+        self.take.text = "Let it go" if on else "I'm reviewing this"
+        self.taken.visible = bool(on)
+        self.taken.text = ("You are on it" if on["me"] else on["name"] + " is reviewing this") if on else ""
         state.set_control_attr(self.approve, "aria-label", "Approve %s" % c["key"])
         state.set_control_attr(self.send_back, "aria-label", "Send %s back" % c["key"])
 
     @handle("pick", "click")
     def pick_click(self, **event_args):
         self.item["host"].pick(self.item["i"])
+
+    @handle("take", "click")
+    def take_click(self, **event_args):
+        self.item["host"].take(self.item["i"])
 
     @handle("approve", "click")
     def approve_click(self, **event_args):

@@ -1994,3 +1994,11 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 .rv-item :is(.anvil-role-rv-fact, .anvil-role-rv-wait) { padding: 5px 9px; }
 .aa-open .aa-head { margin-bottom: 26px; }
 .aa-open .anvil-role-aa-pre { padding: 14px 16px; }
+/* the board: open lanes on the page's ground; only the cards are solid */
+.bd-open .bd-col-head { background: none; border: 0; border-top: 3px solid color-mix(in srgb, var(--c-brand) 55%, transparent); border-radius: 0; padding: 12px 4px 10px; box-shadow: none; }
+.bd-open .bd-col-head.over { border-top-color: var(--c-bad); box-shadow: none; }
+.bd-open .bd-col-head b { font: 800 1rem/1.2 var(--font-display); letter-spacing: -.01em; text-transform: none; }
+.bd-open .bd-body { background: none; border: 0; padding: 0 0 8px; border-radius: 0; }
+.bd-open .bd-body.drop { background: color-mix(in srgb, var(--c-brand) 14%, transparent); border-radius: 12px; }
+.bd-open .bd-banner { background: none; border: 0; padding: 0; margin-bottom: 18px; }
+.bd-open .bd-grid { gap: 0 18px; }

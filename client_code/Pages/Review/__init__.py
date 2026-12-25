@@ -83,6 +83,11 @@ class Review(ReviewTemplate):
                 aa.rave("REVIEW ZERO", "nothing waiting for a human")
             self._load()
 
+    def take(self, i):
+        p = self.packets[i]
+        state.call("review_take", p["card"]["id"], not p.get("reviewer"))
+        self._load()
+
     def send_back(self, i):
         p = self.packets[i]
         from ...Dialogs.SendBack import SendBack
@@ -117,6 +122,10 @@ class Review(ReviewTemplate):
             self.approve(self.sel)
         elif k == "s":
             self.send_back(self.sel)
+        elif k == "r":
+            on = self.packets[self.sel].get("reviewer")
+            if not on or on["me"]:
+                self.take(self.sel)
         elif k == "o":
             self.open(self.sel)
         else:

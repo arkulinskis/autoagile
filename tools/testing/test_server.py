@@ -630,6 +630,20 @@ assert AG.agent_op(dusk, "claim", {"key": "DWN-2"})["status"] == 409 and d2["sta
 fl = call("get_flow", nd, 30)["flow"]
 assert fl["diagnosis"]["stage"] == "review" and fl["brake"]["holding"] and fl["line"][-1]["review"] == 1, fl["diagnosis"]
 ok(call("set_brake", nd, False))
+one = T.cards.get(team=nd_row, number=1)
+ok(call("review_take", one.get_id(), True))
+assert call("get_review", nd)["packets"][0]["reviewer"]["me"], "I'm reviewing this"
+code = call("get_crew", nd)["crew"]["join_code"]
+as_user(bob)
+assert denied("review_take", one.get_id(), True)
+ok(call("join_crew", code))
+bad(call("review_take", one.get_id(), True))
+ok(call("review_take", one.get_id(), False))   # letting go of someone else's note changes nothing
+assert call("get_review", nd)["packets"][0]["reviewer"] == {"name": call("get_review", nd)["packets"][0]["reviewer"]["name"], "me": False}
+ok(call("leave_crew", nd))
+as_user(ana)
+ok(call("review_take", one.get_id(), False))
+assert call("get_review", nd)["packets"][0]["reviewer"] is None
 ok(AG.agent_op(dusk, "claim", {"key": "DWN-2"}))
 bad(call("take_back", d3.get_id()))
 ok(call("take_back", d2.get_id()))

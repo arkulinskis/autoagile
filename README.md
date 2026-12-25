@@ -37,7 +37,7 @@ striped; phones show one column at a time.
 **Review lane** (`#review`, 2026-11-20): every card in Review as a review packet, oldest first: the hand-in note
 (markdown), links (PR), acceptance x/y, the scope/risk/verify gate answers, how long it has waited (amber after 4 h, red
 after a day) and how often it was sent back. Approve, or **Send back with a reason** (10+ characters, quick buttons for
-common ones); the reason is logged (event kind `review`) and shows in the agent's brief under "Review feedback". Keys:
+common ones); the reason is logged (event kind `review`) and shows in the agent's brief under "Review feedback". A reviewer can say "I'm reviewing this" (8 hours, a note and not a lock), and "Quick ones first" sorts by review size. Keys:
 J/K move, A approve, S send back, O open. LCDs: waiting now, oldest wait, median review wait, approved first time, sent
 back (30 days). The card page's Send back uses the same dialog. Agents can add `tested` and `risk` to `submit`.
 

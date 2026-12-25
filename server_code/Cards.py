@@ -1,5 +1,6 @@
 """Cards: the board, the backlog, quick add, editing, moving, the complexity gates, comments, and the
 agent brief (one markdown spec an AI developer can work from)."""
+import datetime as dt
 import re
 
 import anvil.server
@@ -574,15 +575,51 @@ def packet(c):
             "facts": facts, "sent_back": len(fb), "last_feedback": fb[-1] if fb else None}
 
 
+REVIEWING_HOURS = 8   # "I'm on it" lets go by itself after this long
+
+
+def _reviewing(t):
+    """{card id: {user, name, at, hand_in}} for cards still in the same hand-in, kept in app_settings "reviewing:<team id>"."""
+    out = {}
+    for cid, x in (C.get_setting("reviewing:" + t.get_id()) or {}).items():
+        c = C.row_by_id(app_tables.cards, cid)
+        fresh = Metrics._hours(dt.datetime.fromisoformat(x["at"]), C.now()) < REVIEWING_HOURS
+        if c is not None and c["status"] == "review" and C.iso(c["review_at"]) == x["hand_in"] and fresh:
+            out[cid] = x
+    return out
+
+
+@anvil.server.callable(require_user=True)
+def review_take(card_id, on):
+    """Say "I'm reviewing this", so two people don't read the same work. It is a note, not a lock: anyone may still approve."""
+    c, t, me, role = M.card_access(card_id)
+    if c["status"] != "review":
+        return C.fail("%s isn't in Review any more. Reload the lane." % M.card_key(c))
+    now, cid = _reviewing(t), c.get_id()
+    held = now.get(cid)
+    if on and held and held["user"] != me.get_id():
+        return C.fail("%s is already on %s." % (held["name"], M.card_key(c)))
+    if on:
+        now[cid] = {"user": me.get_id(), "name": C.name_of(me), "at": C.iso(C.now()), "hand_in": C.iso(c["review_at"])}
+    elif held and held["user"] == me.get_id():
+        del now[cid]
+    C.set_setting("reviewing:" + t.get_id(), now)
+    return C.ok()
+
+
 @anvil.server.callable(require_user=True)
 def get_review(team_id):
     """The review lane: every card in Review, oldest first, as review packets, plus the crew's review health."""
     t, me, role = M.access(team_id)
     rows = list(app_tables.cards.search(team=t, status="review"))
     rows.sort(key=lambda c: c["review_at"] or c["moved_at"] or C.now())
-    stats = Metrics.review_stats(t)
+    stats, on_it, mine = Metrics.review_stats(t), _reviewing(t), me.get_id()
+
+    def reviewer(c):
+        x = on_it.get(c.get_id())
+        return {"name": x["name"], "me": x["user"] == mine} if x else None
     return {"crew": {"id": t.get_id(), "key": t["key"], "name": t["name"], "demo": bool(t["is_demo"])},
-            "packets": [packet(c) for c in rows[:60]], "stats": stats["crew"]}
+            "packets": [dict(packet(c), reviewer=reviewer(c)) for c in rows[:60]], "stats": stats["crew"]}
 
 
 @anvil.server.callable(require_user=True)
