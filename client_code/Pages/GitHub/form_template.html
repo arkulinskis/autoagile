@@ -1,0 +1,39 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><h1 class="aa-h1">GitHub</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+        <div class="ui-row"><a class="ui-btn" href="#crew"><i class="ic ic-back"></i>Crew settings</a></div>
+      </div>
+      <div class="fl-two">
+        <section>
+          <h2>What it does</h2>
+          <div class="nd-rows gh-does">
+            <div><b>Links pull requests to cards.</b> Name the card in the title, the branch or the text: <anvil-component type="Label" name="sample" prop:role='["code", "inline"]'></anvil-component>. Several cards work too.</div>
+            <div><b>A merge approves them.</b> When a person merges into the main branch, cards in Review go to Done and cards in Doing go to Review. <anvil-component type="Label" name="pack_note" prop:role='["inline"]'></anvil-component></div>
+            <div><b>Bots can't approve.</b> A merge by a bot account leaves the card in Review. GitHub can't tell us when a script uses a normal account, so anyone who may merge in your repo may approve here.</div>
+          </div>
+          <div class="gh-self" anvil:name="self_box"><anvil-component type="CheckBox" name="self_merge" prop:text="Also approve an agent's card when the same account opened and merged the pull request"></anvil-component><p class="small muted">For one-person crews whose agent opens pull requests with their account.</p></div>
+        </section>
+        <section>
+          <h2>Connection</h2>
+          <anvil-component type="Label" name="state_text" prop:role='["pl-text"]'></anvil-component>
+          <div anvil:name="setup">
+            <ol class="gh-steps">
+              <li>In your repository on GitHub, open Settings, Webhooks, Add webhook.</li>
+              <li>Payload URL:<anvil-component type="Label" name="address" prop:role='["aa-pre"]'></anvil-component><anvil-component type="Button" name="copy_address" prop:text="Copy address" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component></li>
+              <li>Content type: <b>application/json</b></li>
+              <li><span anvil:name="secret_box">Secret, shown only now:<anvil-component type="Label" name="secret" prop:role='["aa-pre"]'></anvil-component><anvil-component type="Button" name="copy_secret" prop:text="Copy secret" prop:role='["btn", "btn-sm", "btn-primary", "ic-copy"]'></anvil-component></span><span anvil:name="secret_gone">Secret: the one you copied when you connected. Lost it? Make a new address below.</span></li>
+              <li>Events: choose "Let me select individual events" and tick only <b>Pull requests</b>.</li>
+            </ol>
+          </div>
+          <div class="ui-row" anvil:name="owner_acts">
+            <anvil-component type="Button" name="connect" prop:text="Connect GitHub" prop:role='["btn", "btn-primary", "ic-link"]'></anvil-component>
+            <anvil-component type="Button" name="disconnect" prop:text="Disconnect" prop:role='["btn", "btn-ghost"]'></anvil-component>
+          </div>
+          <div anvil:name="log_box"><h2 class="fl-gap">Last deliveries</h2><anvil-component type="RepeatingPanel" name="log_panel" prop:item_template="AutoAgile.Items.StatusLine"></anvil-component></div>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

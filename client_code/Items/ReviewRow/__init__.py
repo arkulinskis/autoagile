@@ -41,6 +41,12 @@ class ReviewRow(ReviewRowTemplate):
             self.acc.text = "no criteria"
             self.acc.role = ["rv-fact", "warn"]
         self.facts_panel.items = [{"text": "%s: %s" % (f["name"], f["text"]), "cls": LEVEL[f["level"]]} for f in p.get("facts") or []]
+        rw = c.get("review_weight")
+        self.weight.visible = bool(rw)
+        if rw:
+            self.weight.text = "%s to review" % rw["level"].capitalize()
+            self.weight.role = ["rv-fact", {"light": "good", "heavy": "warn"}.get(rw["level"], "")]
+            self.weight.tooltip = rw["why"]
         links = c.get("links") or []
         self.links_panel.items = [dict(x, i=i) for i, x in enumerate(links)]
         self.links_panel.visible = bool(links)

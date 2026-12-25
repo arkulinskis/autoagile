@@ -5,7 +5,7 @@ from ... import aa, state
 
 
 class Deck(DeckTemplate):
-    """#deck, the home page: LCD stats, the agent ticker, what needs a human (Review + blocked), your cards, alerts,
+    """#deck, the home page: the 3D pipeline of the last 7 days with one diagnosis, the week's numbers, what needs a human (Review + blocked), your cards, alerts,
     the level meter, requests, the running sprint's burndown, agents and the live feed. One call: get_deck."""
 
     def __init__(self, args=(), **properties):
@@ -24,9 +24,7 @@ class Deck(DeckTemplate):
         self.sub.text = "%s // LVL %d %s%s" % (d["crew"]["key"], lv["n"], lv["name"],
                                               (" · %s ends %s" % (sp["name"], state.short_date(sp["end"]))) if sp else "")
         self.demo_note.visible = bool(d["crew"]["demo"])
-        tick = ["%s: %s%s" % (e["who"]["name"].upper(), (e["card"]["key"] + " ") if e.get("card") else "", e["text"]) for e in d["ticker"]]
-        self.ticker.visible = bool(tick)
-        self.ticker_text.text = "".join("+++ %s " % t for t in tick) + "+++"
+        self._flow(d)
         self.lcd_panel.items = [
             {"value": st["this_week"], "label": "Cards done this week"},
             {"value": st["per_week"], "label": "Avg per week (6 wk)", "cls": "cyan"},
@@ -84,3 +82,20 @@ class Deck(DeckTemplate):
         self.agents_extra.text = str(len(d["agents"]))
         self.feed_panel.items = d["feed"]
         self.feed_empty.visible = not d["feed"]
+
+    def _flow(self, d):
+        f, quiet = d["flow"], d["quiet"]
+        self.pipe.draw(f, agents=len(d["agents"]), asleep=len(quiet))
+        dg = f["diagnosis"]
+        self.flow_head.text, self.flow_text.text, self.flow_do.text = dg["head"], dg["text"], dg["do"]
+        state.heading(self.flow_head, 2)
+        self.say.classes.update({k: dg["level"] == k for k in ("bad", "warn", "good", "info")})
+        state.set_attr(self.flow_link, "href", "#" + dg["go"])
+        if quiet:
+            self.flow_more_text.text = "%s went quiet. Take the card back" % (quiet[0]["agent"] if len(quiet) == 1 else state.plural(len(quiet), "agent"))
+        elif f["brake"]["holding"]:
+            self.flow_more_text.text = "The review brake is holding new agent work"
+        elif dg["stage"] == "review" and not f["brake"]["on"]:
+            self.flow_more_text.text = "Stop agents from adding to it: switch on the review brake"
+        else:
+            self.flow_more_text.text = "Stage by stage"

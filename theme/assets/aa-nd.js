@@ -1,7 +1,7 @@
 /* aa-nd.js: the pipeline in 3D (drawing engine; the page around it is Python, Components/Pipeline).
      AAND.pipe(el, data, opts) -> { play(), at(day), dispose() }
    data = Flow.snapshot(): stages, cards (with their dates), line (one count per day), brake, days.
-   opts = { agents: 2, asleep: 1, auto: true, loop: false, controls: true, open: function (key) {} }
+   opts = { agents: 2, asleep: 1, auto: true (replay once on arrival), loop: false, guest: false (example data), link: true (a click opens the card) }
    Every block is one card. Blocks lie in piles on four trays: Ready, Doing, Review, Done. The posts beside a pile stand
    as high as the stage's WIP limit, blocks above it turn amber, blocked cards are red. Going back in time moves the same
    blocks back along the belts. The numbers, the time slider and the stage links are normal HTML on top. */
@@ -22,6 +22,7 @@
 
   function pipe(el, data, opts) {
     opts = opts || {};
+    if (opts.link) opts.open = function (key) { location.hash = '#card/' + encodeURIComponent(key); };
     if (el.__pp) el.__pp.dispose();
     var line = data.line, last = line.length - 1, dead = false, day = last, playing = false, timer = 0, stage = null, scene = null, wait = 0;
     var T0 = ms(line[0].at), T1 = ms(line[last].at), limit = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

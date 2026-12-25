@@ -15,6 +15,7 @@
   <div class="rv-summary" anvil:name="summary_box"><anvil-component type="AutoAgile.Components.Md" name="summary"></anvil-component></div>
   <p class="small faint flat" anvil:name="no_summary">No hand-in note. Ask for one: what changed and how it was tested.</p>
   <div class="rv-facts">
+    <anvil-component type="Label" name="weight" prop:role='["rv-fact"]'></anvil-component>
     <anvil-component type="Label" name="acc" prop:role='["rv-fact"]'></anvil-component>
     <anvil-component type="RepeatingPanel" name="facts_panel" prop:item_template="AutoAgile.Items.StatusLine" prop:role='["rv-gates"]'></anvil-component>
   </div>

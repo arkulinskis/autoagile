@@ -20,6 +20,17 @@ def snippet(base, key):
             "Example: curl -s -H \"Authorization: Bearer $AUTOAGILE_TOKEN\" " + base + "/agent/next\n")
 
 
+def mcp_setup(base):
+    """How to add the board as MCP tools, per client. The token stays in an environment variable."""
+    url = base + "/mcp"
+    return ("Claude Code\n"
+            "claude mcp add --transport http autoagile " + url + " \\\n  --header \"Authorization: Bearer $AUTOAGILE_TOKEN\"\n\n"
+            "Codex (~/.codex/config.toml)\n"
+            "[mcp_servers.autoagile]\nurl = \"" + url + "\"\nbearer_token_env_var = \"AUTOAGILE_TOKEN\"\n\n"
+            "Cursor (.cursor/mcp.json)\n"
+            "{\"mcpServers\": {\"autoagile\": {\"url\": \"" + url + "\",\n  \"headers\": {\"Authorization\": \"Bearer ${env:AUTOAGILE_TOKEN}\"}}}}\n")
+
+
 class Agents(AgentsTemplate):
     """#agents: AI developers on the crew. Add one (its token shows once), pause/resume, new token, edit/remove, the
     review queue, a live console that runs the agent API as any agent, the house rules, the API reference and the
@@ -76,6 +87,7 @@ class Agents(AgentsTemplate):
         self.curl.text = ('curl -s -H "Authorization: Bearer $AUTOAGILE_TOKEN" \\\n  ' + base + '/agent/next\n\n'
                           'curl -s -X POST -H "Authorization: Bearer $AUTOAGILE_TOKEN" \\\n  -d \'{"key":"' + key + '-12"}\' ' + base + '/agent/claim')
         self.snippet.text = snippet(base, key)
+        self.mcp.text = mcp_setup(base)
         self.feed_panel.items = d["feed"][:14]
         self.feed_empty.visible = not d["feed"]
 
@@ -168,6 +180,10 @@ class Agents(AgentsTemplate):
         if state.call("update_crew", self.crew["id"], {"agent_rules": self.rules_box.text or ""}) is not None:
             state.toast("House rules saved", "ok")
 
+    @handle("copy_mcp", "click")
+    def copy_mcp_click(self, **event_args):
+        aa.copy(self.mcp.text)
+
     @handle("copy_snippet", "click")
     def copy_snippet_click(self, **event_args):
         aa.copy(self.snippet.text)
@@ -175,7 +191,7 @@ class Agents(AgentsTemplate):
     # ---- agents
     def _token(self, token, agent):
         from ...Dialogs.TokenDialog import TokenDialog
-        alert(TokenDialog(token=token, agent=agent, snippet=snippet(aa.api_base(), self.d["crew"]["key"])), buttons=[], role="app-dialog", large=True)
+        alert(TokenDialog(token=token, agent=agent, snippet=snippet(aa.api_base(), self.d["crew"]["key"]), mcp=mcp_setup(aa.api_base())), buttons=[], role="app-dialog", large=True)
 
     def _agent_action(self, action, agent_id, **event_args):
         a = [x for x in self.d["agents"] if x["id"] == agent_id][0]

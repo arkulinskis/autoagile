@@ -1,0 +1,40 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><h1 class="aa-h1">Where work waits</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+        <div class="ui-row">
+          <div class="ui-seg" role="group" aria-label="How far back">
+            <anvil-component type="Button" name="d7" prop:text="7 days" prop:role='["seg"]'></anvil-component>
+            <anvil-component type="Button" name="d30" prop:text="30 days" prop:role='["seg"]'></anvil-component>
+            <anvil-component type="Button" name="d60" prop:text="60 days" prop:role='["seg"]'></anvil-component>
+          </div>
+          <a class="ui-btn primary" href="#board"><i class="ic ic-board"></i>Open the board</a>
+        </div>
+      </div>
+      <anvil-component type="AutoAgile.Components.Pipeline" name="pipe"></anvil-component>
+      <p class="pl-key"><span class="agent">AI agent's card</span><span class="human">person's card</span><span class="blocked">blocked</span><span class="over">over the limit</span><span class="posts">The posts are as high as the stage's limit.</span></p>
+      <div class="pl-say" anvil:name="say"><div><anvil-component type="Label" name="head" prop:role='["pl-head"]'></anvil-component><anvil-component type="Label" name="text" prop:role='["pl-text"]'></anvil-component></div><a class="ui-btn primary" href="#board" anvil:name="do_link"><anvil-component type="Label" name="do" prop:role='["inline"]'></anvil-component></a></div>
+      <div class="fl-two">
+        <section>
+          <h2>Stage by stage</h2>
+          <anvil-component type="RepeatingPanel" name="stage_panel" prop:item_template="AutoAgile.Items.FlowRow" prop:role='["fl-rows"]'></anvil-component>
+          <p class="small muted">Pace is what left the stage per day over the last two weeks. Limits are set in <a href="#crew">Crew settings</a>.</p>
+        </section>
+        <section>
+          <h2>Review brake</h2>
+          <anvil-component type="CheckBox" name="brake_box" prop:text="Stop agents from starting new work while Review is full"></anvil-component>
+          <anvil-component type="Label" name="brake_text" prop:role='["pl-text"]'></anvil-component>
+          <h2 class="fl-gap">Wait by review size</h2>
+          <anvil-component type="RepeatingPanel" name="weight_panel" prop:item_template="AutoAgile.Items.StatusLine"></anvil-component>
+          <p class="small muted">Median time from hand-in to approval, last 60 days. The size comes from the scope, risk and verify gates.</p>
+        </section>
+      </div>
+      <section class="fl-quiet" anvil:name="quiet_box">
+        <h2>Agents that went quiet</h2>
+        <p class="muted flat-top">These cards are in Doing, but their agent hasn't called for a while. Take one back and it returns to Ready for anyone.</p>
+        <anvil-component type="RepeatingPanel" name="quiet_panel" prop:item_template="AutoAgile.Items.QuietRow" prop:role='["fl-rows"]'></anvil-component>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

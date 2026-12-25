@@ -33,6 +33,11 @@ class Review(ReviewTemplate):
             return
         s = d["stats"]
         self.packets = d["packets"]
+        size = state.store_get("rv.order", "wait") == "size"
+        self.by_wait.role, self.by_size.role = (["seg"], ["seg", "on"]) if size else (["seg", "on"], ["seg"])
+        if size:   # light, normal, heavy, not gated; the oldest first inside each
+            rank = {"light": 0, "normal": 1, "heavy": 2}
+            self.packets.sort(key=lambda p: rank.get((p["card"].get("review_weight") or {}).get("level"), 3))
         self.sel = min(self.sel, max(0, len(self.packets) - 1))
         self.sub.text = "%s // Approve or send back with a reason. Agents read your notes before they try again." % d["crew"]["key"]
         self.demo_note.visible = bool(d["crew"]["demo"])
@@ -47,6 +52,19 @@ class Review(ReviewTemplate):
         self.lane_extra.text = state.plural(len(self.packets), "card")
         self.lane_win.classes["warn"] = (oldest or 0) >= 24
         self._draw()
+
+    @handle("by_wait", "click")
+    def by_wait_click(self, **event_args):
+        self._order("wait")
+
+    @handle("by_size", "click")
+    def by_size_click(self, **event_args):
+        self._order("size")
+
+    def _order(self, how):
+        state.store_set("rv.order", how)
+        self.sel = 0
+        self._load()
 
     def _draw(self):
         self.lane_panel.items = [dict(p, host=self, i=i, on=(i == self.sel)) for i, p in enumerate(self.packets)]

@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import LandingTemplate
-from ... import state
+from ... import lifetime, state
 
 # The app's video on the Addanapp YouTube channel (APP_MAKER/youtube/manifest.json), shown in the Watch section.
 YT_VIDEO = "uHB2epkTH2U"
@@ -10,8 +10,7 @@ YT_HOWTO = "YX-Va7lk-RA"
 
 
 class Landing(LandingTemplate):
-    """#landing (Persuade): the promise, the live-demo hero (an agent's card moving across a board beside its API log,
-    CSS only), the Watch section, the four levels, a live complexity-gates widget (Components/Gates with the built-in
+    """#landing (Persuade): the promise, the 3D pipeline of a made-up crew (Components/Pipeline.example), the Watch section, the four levels, a live complexity-gates widget (Components/Gates with the built-in
     copy of Gates.py's config: visitors can't call the server), the agent API, features, FAQ. Static copy lives in the
     template."""
 
@@ -22,9 +21,17 @@ class Landing(LandingTemplate):
         self.member_cta.visible = bool(me)
         self.band_guest.visible = not me
         self.band_member.visible = bool(me)
+        self.pipe.example()
+        self.price_box.visible = False   # shown once a price exists (form_show asks)
         self.gates.answers = {"scope": 1, "clarity": 0, "novelty": 1, "deps": 0, "risk": 1}
         self.dom_nodes["yt_cover"].addEventListener("click", self._play)
         self.dom_nodes["yt_cover_howto"].addEventListener("click", self._play_howto)
+
+    @handle("", "show")
+    def form_show(self, **event_args):
+        s = lifetime.status()
+        self.price_box.visible = bool(s.get("gate"))
+        self.price.text = "$%s once" % s.get("price")
 
     def _play(self, event):
         """Swap the video's cover for YouTube's player (privacy-enhanced); nothing loads from YouTube before this click."""

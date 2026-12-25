@@ -144,7 +144,7 @@ def public(code):
     tid = C.get_setting("shiplog:" + code) if code else None
     t = C.row_by_id(app_tables.teams, tid) if tid else None
     st = _state(t) if t is not None else None
-    if t is None or st["code"] != code or not Pack.on(t):
+    if t is None or st is None or st["code"] != code or not Pack.on(t):
         return None, []
     return t, [dict(st["weeks"][w], week=w) for w in sorted(st["weeks"], reverse=True)]
 

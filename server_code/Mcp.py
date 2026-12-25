@@ -99,7 +99,8 @@ def respond(agent, msg, headers, base):
     params = {} if params is None else params
     if not isinstance(params, dict):
         return _error(rid, -32602, "params must be an object.", 400)
-    meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
+    meta = params.get("_meta")
+    meta = meta if isinstance(meta, dict) else {}
     asked, header = meta.get(META + "protocolVersion"), headers.get("mcp-protocol-version")
     modern = asked is not None or header == MODERN
     if modern:

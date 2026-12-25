@@ -13,7 +13,7 @@ class Standup(StandupTemplate):
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.days = 7 if (args and args[0] == "7") else 1
-        self.d = None
+        self.d: dict = {}
         self.crew = aa.need_crew(self)
         if not self.crew:
             return

@@ -35,6 +35,12 @@ class BacklogRow(BacklogRowTemplate):
             self.fit.role = ["aa-fit", "fit-" + c["fit"]]
         self.gate_button.visible = not c.get("fit") and c["points"] is None
         self.by_hand.visible = not c.get("fit") and c["points"] is not None
+        rw = c.get("review_weight")
+        self.review.visible = bool(rw)
+        if rw:
+            self.review.text = rw["level"] + " review"
+            self.review.role = ["bl-review", rw["level"]]
+            self.review.tooltip = rw["why"]
         self.ready.text = "%s/%s" % (c["ready"], c["ready_total"])
         self.who.person = c.get("assignee")
         self.to_sprint.visible = bool(planned)

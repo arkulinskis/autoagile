@@ -74,7 +74,19 @@ class Board(BoardTemplate):
         self.banner_goal.visible = bool(sp and sp.get("goal"))
         self.goal.text = (sp or {}).get("goal") or ""
         self.banner_kanban.visible = d["level"] == 1 and not sp
+        self._pile(d)
         self._draw()
+
+    def _pile(self, d):
+        """One line above the board when Review or Doing is at its limit (Review first: it is what agents fill)."""
+        for stage, name in (("review", "Review"), ("doing", "Doing")):
+            n = len([1 for c in d["board_columns"] if c["stage"] == stage for x in c["cards"]])
+            lim = d["wip"][stage]
+            if lim and n >= lim:
+                self.pile_text.text = "%s is %s: %d cards, limit %d." % (name, "over its limit" if n > lim else "full", n, lim)
+                self.pile.visible = True
+                return
+        self.pile.visible = False
 
     def _visible(self, c):
         me = self.d["me"]

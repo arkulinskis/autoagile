@@ -68,6 +68,10 @@ class Gates(GatesTemplate):
         lit = s["points"] if s["complete"] else None
         self.ladder_panel.items = [{"points": r["points"], "name": r["name"], "lit": lit is not None and r["points"] <= lit,
                                     "top": r["points"] == lit} for r in reversed(cfg["ladder"])]
+        rw = aa.review_weight(self._answers, cfg)
+        self.review.visible = bool(rw)
+        if rw:
+            self.review.text = "%s to review (%s)" % (rw[0].capitalize(), rw[1])
         if s["complete"]:
             self.big.text = "%d PTS // %s" % (s["points"], s["rung"])
             self.big.role = ["verdict-big"]

@@ -1,9 +1,9 @@
 <anvil-form layout="AutoAgile.Layouts.Shell">
   <anvil-block slot="content">
-    <div class="ui-wrap">
+    <div class="ui-wrap aa-open">
       <div class="aa-head">
         <div><h1 class="aa-h1">Standup</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
-        <div class="ui-row">
+        <div class="ui-row"><a class="ui-btn" href="#shiplog"><i class="ic ic-globe"></i>Ship log</a>
           <div class="ui-seg" role="group" aria-label="Period">
             <anvil-component type="Button" name="d1" prop:text="Since last workday" prop:role='["seg"]'></anvil-component>
             <anvil-component type="Button" name="d7" prop:text="7 days" prop:role='["seg"]'></anvil-component>

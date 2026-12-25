@@ -189,6 +189,22 @@ def gate_score(answers, cfg=None):
             "fit": fit, "notes": notes}
 
 
+def review_weight(answers, cfg=None):
+    """How much work the card gives its reviewer: (level, why) or None (mirror of Gates.review_weight)."""
+    s = gate_score(answers, cfg)
+    if not s["complete"]:
+        return None
+    a = {k: int(v) for k, v in answers.items() if k in ("scope", "risk", "verify")}
+    total = a["scope"] + a["risk"] + a["verify"]
+    level = "heavy" if total >= 6 or a["risk"] == 3 or a["verify"] == 3 else "normal" if total >= 3 else "light"
+    top = "risk"
+    for k in ("verify", "scope"):
+        if a[k] > a[top]:
+            top = k
+    gate = [g for g in loose(cfg or GATES_CFG)["gates"] if g["id"] == top][0]
+    return level, "%s: %s" % (gate["name"], gate["opts"][a[top]])
+
+
 # ---------------------------------------------------------------- filter language (board, backlog)
 def parse_query(q):
     o = {"words": [], "who": [], "tags": [], "prio": [], "pts": [], "gt": None, "lt": None, "epic": [], "is": []}
@@ -278,6 +294,12 @@ def rave(title, sub=""):
 
 def api_base():
     return window.location.origin + "/_/api"
+
+
+def page_url(name, *args):
+    """The full address of a page, to copy and share."""
+    loc = window.location
+    return loc.origin + loc.pathname + router.href(name, *args)
 
 
 def hours_text(h):

@@ -34,6 +34,10 @@ PAGES = {
     "ask": ("user", "Ask a crew"),
     "import": ("user", "Import and export"),
     "crew": ("user", "Crew"),
+    "flow": ("user", "Where work waits"),
+    "shiplog": ("user", "Ship log"),
+    "shipped": (None, "Shipped"),
+    "github": ("user", "GitHub"),
 }
 NAV = [("deck", "Deck", "deck"), ("board", "Board", "board"), ("backlog", "Backlog", "list"), ("review", "Review", "check"), ("plan", "Plan", "calendar"),
        ("agents", "Agents", "bot"), ("reports", "Reports", "chart")]
@@ -104,6 +108,18 @@ def _form(name):
     if name == "crewstart":
         from .Pages.CrewStart import CrewStart
         return CrewStart
+    if name == "flow":
+        from .Pages.Flow import Flow
+        return Flow
+    if name == "shiplog":
+        from .Pages.ShipLog import ShipLog
+        return ShipLog
+    if name == "shipped":
+        from .Pages.Shipped import Shipped
+        return Shipped
+    if name == "github":
+        from .Pages.GitHub import GitHub
+        return GitHub
     from .Pages.Admin import Admin
     return Admin
 

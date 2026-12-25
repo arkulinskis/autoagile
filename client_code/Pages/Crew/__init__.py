@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import CrewTemplate
-from ... import aa, router, state
+from ... import aa, pack, router, state
 
 STAGES = ["ready", "doing", "review", "done"]
 
@@ -58,7 +58,12 @@ class Crew(CrewTemplate):
         self.leave_button.visible = not c["demo"] and c["role"] != "owner"
         self.delete_text.text = "Deleting removes every card, sprint, epic, agent and log of this crew. Type %s to confirm." % c["key"]
         self.confirm_box.placeholder = c["key"]
+        self.pack_button.visible = bool(pack.status(c["id"])["gate"])
         self._alerts()
+
+    @handle("pack_button", "click")
+    def pack_button_click(self, **event_args):
+        pack.offer(self.c["id"])
 
     # ---- basics + invite
     @handle("save_basic", "click")

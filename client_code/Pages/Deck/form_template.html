@@ -1,6 +1,6 @@
 <anvil-form layout="AutoAgile.Layouts.Shell">
   <anvil-block slot="content">
-    <div class="ui-wrap">
+    <div class="ui-wrap aa-open">
       <div class="aa-head">
         <div>
           <anvil-component type="Label" name="hello" prop:role='["page-title"]'></anvil-component>
@@ -9,11 +9,12 @@
         <div class="ui-row">
           <a class="ui-btn" href="#standup"><i class="ic ic-megaphone"></i>Standup</a>
           <a class="ui-btn" href="#backlog"><i class="ic ic-plus"></i>Add cards</a>
-          <a class="ui-btn primary" href="#board"><i class="ic ic-board"></i>Open the board</a>
+          <a class="ui-btn" href="#board"><i class="ic ic-board"></i>Open the board</a>
         </div>
       </div>
       <div class="aa-demo-note" anvil:name="demo_note"><b>DEMO CREW</b> // a shared sandbox: everyone signed in can play here. <a href="#crew/new">Start your own crew</a> when you're ready.</div>
-      <div class="aa-ticker" anvil:name="ticker" aria-label="Agent activity"><div class="in"><anvil-component type="Label" name="ticker_text"></anvil-component></div></div>
+      <anvil-component type="AutoAgile.Components.Pipeline" name="pipe"></anvil-component>
+      <div class="pl-say" anvil:name="say"><div><anvil-component type="Label" name="flow_head" prop:role='["pl-head"]'></anvil-component><anvil-component type="Label" name="flow_text" prop:role='["pl-text"]'></anvil-component><a class="pl-more" href="#flow" anvil:name="flow_more"><anvil-component type="Label" name="flow_more_text" prop:role='["inline"]'></anvil-component></a></div><a class="ui-btn primary" href="#review" anvil:name="flow_link"><anvil-component type="Label" name="flow_do" prop:role='["inline"]'></anvil-component></a></div>
       <anvil-component type="RepeatingPanel" name="lcd_panel" prop:item_template="AutoAgile.Items.Lcd" prop:role='["lcds", "dk-lcds"]'></anvil-component>
       <div class="dk-grid">
         <div class="dk-col">

@@ -1,0 +1,38 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><h1 class="aa-h1">Ship log</h1><p class="sl-sub">What the crew finished each week, ready to share. Nothing is public until you publish it.</p></div>
+        <div class="ui-seg" role="group" aria-label="Week"><anvil-component type="RepeatingPanel" name="week_panel" prop:item_template="AutoAgile.Items.ShipTab" prop:role='["contents"]'></anvil-component></div>
+      </div>
+      <div class="fl-two sl-two">
+        <section>
+          <anvil-component type="Label" name="week_title" prop:role='["pl-head"]'></anvil-component>
+          <anvil-component type="Label" name="week_state" prop:role='["fine-print"]'></anvil-component>
+          <label class="ui-field sl-intro"><span>Opening words <em>(optional)</em></span><anvil-component type="TextArea" name="intro" prop:height="64"></anvil-component></label>
+          <anvil-component type="RepeatingPanel" name="lines_panel" prop:item_template="AutoAgile.Items.ShipLine" prop:role='["fl-rows"]'></anvil-component>
+          <p class="muted" anvil:name="empty">No cards were finished that week.</p>
+          <div class="ui-row sl-acts" anvil:name="acts">
+            <anvil-component type="Button" name="publish" prop:text="Publish this week" prop:role='["btn", "btn-primary", "ic-globe"]'></anvil-component>
+            <anvil-component type="Button" name="copy" prop:text="Copy as Markdown" prop:role='["btn", "ic-copy"]'></anvil-component>
+            <anvil-component type="Button" name="unpublish" prop:text="Take offline" prop:role='["btn", "btn-ghost"]'></anvil-component>
+          </div>
+        </section>
+        <section>
+          <h2>Public page</h2>
+          <div anvil:name="on_box">
+            <p class="flat-top">Anyone with this address can read the published weeks: the lines as you wrote them, without card keys, people or links.</p>
+            <anvil-component type="Label" name="address" prop:role='["aa-pre"]'></anvil-component>
+            <div class="ui-row sl-acts">
+              <anvil-component type="Button" name="copy_link" prop:text="Copy link" prop:role='["btn", "btn-sm", "ic-link"]'></anvil-component>
+              <a class="ui-btn sm" href="#shiplog" anvil:name="open_link"><i class="ic ic-external"></i>Open it</a>
+              <anvil-component type="Button" name="copy_rss" prop:text="Copy RSS address" prop:role='["btn", "btn-sm"]'></anvil-component>
+              <anvil-component type="Button" name="off_button" prop:text="Switch it off" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+            </div>
+          </div>
+          <anvil-component type="Label" name="off_text" prop:role='["pl-text"]'></anvil-component>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

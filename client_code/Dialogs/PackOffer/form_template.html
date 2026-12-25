@@ -1,0 +1,18 @@
+<div class="ui pack-offer">
+  <anvil-component type="Label" name="title" prop:role='["dlg-title"]'></anvil-component>
+  <div class="ui-stack">
+    <anvil-component type="Label" name="feature_label"></anvil-component>
+    <anvil-component type="Label" name="price_label" prop:role='["stat-num"]'></anvil-component>
+    <anvil-component type="Label" name="note" prop:text="One payment for the whole crew. No subscription, and it stays when people join or leave." prop:role='["fine-print"]'></anvil-component>
+    <h3 class="flat">What it adds</h3>
+    <anvil-component type="Label" name="paid_list"></anvil-component>
+    <h3 class="flat">Free for every crew</h3>
+    <anvil-component type="Label" name="free_list" prop:role='["fine-print"]'></anvil-component>
+    <anvil-component type="Label" name="test_note" prop:text="Test mode: pay with card 4242 4242 4242 4242, any future date, any CVC." prop:role='["fine-print"]'></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="buy_button" prop:text="Get the Crew Pack" prop:role='["btn", "btn-primary"]'></anvil-component>
+    </div>
+    <p class="small muted flat">Secure checkout by Stripe.</p>
+  </div>
+</div>

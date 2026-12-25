@@ -5,7 +5,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import aa, auth, router, state
+from ... import aa, auth, pack, router, state
 
 THEMES = ["auto", "light", "dark"]
 # Ctrl K palette entries and the g-chords: (address, label, icon, chord)
@@ -13,6 +13,7 @@ GO = [("deck", "Deck", "deck", "g d"), ("board", "Board", "board", "g b"), ("bac
       ("backlog/party", "Estimation Party", "gate", ""), ("plan", "Plan", "calendar", "g p"), ("reports", "Reports", "chart", "g r"),
       ("review", "Review lane", "check", "g v"), ("standup", "Standup", "megaphone", "g u"),
       ("requests", "Requests", "flag", "g q"), ("agents", "AI agents", "bot", "g a"), ("insights", "Insights", "chart", "g i"),
+      ("flow", "Where work waits", "layers", "g w"), ("shiplog", "Ship log", "globe", "g h"), ("github", "GitHub", "link", ""),
       ("crew", "Crew settings", "users", "g s"), ("import", "Import and export", "layers", "g x")]
 
 
@@ -75,6 +76,10 @@ class Shell(ShellTemplate):
     @handle("avatar_button", "click")
     def avatar_button_click(self, **event_args):
         self.menu.visible = not self.menu.visible
+        crew = aa.current()
+        self.pack_link.visible = False
+        if self.menu.visible and crew:
+            self.pack_link.visible = bool(pack.status(crew["id"])["gate"])
 
     def _close_menu_outside(self, event):
         if self.menu.visible and not event.target.closest(".anvil-role-avatar, .ui-menu .ui-seg"):
@@ -127,6 +132,12 @@ class Shell(ShellTemplate):
         t = state.theme()
         for name, el in zip(THEMES, [self.theme_auto, self.theme_light, self.theme_dark]):
             el.classes["on"] = name == t
+
+    def pack_click(self, event):
+        self.menu.visible = False
+        crew = aa.current()
+        if crew:
+            pack.offer(crew["id"])
 
     def feedback_click(self, event):
         self.menu.visible = False

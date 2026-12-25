@@ -1,0 +1,12 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap sp-page">
+      <div class="ui-empty" anvil:name="bad_box"><i class="ic ic-lock"></i><h1 class="sp-off">Ship log off</h1><anvil-component type="Label" name="bad_text"></anvil-component></div>
+      <div anvil:name="page">
+        <header class="sp-head"><anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component><anvil-component type="Label" name="mission" prop:role='["pl-text"]'></anvil-component><a href="#landing" target="_blank" rel="noopener" anvil:name="rss_link">Follow by RSS</a></header>
+        <anvil-component type="RepeatingPanel" name="weeks_panel" prop:item_template="AutoAgile.Items.ShipWeek"></anvil-component>
+        <p class="sp-made muted">Written by the crew from its board on <a href="#landing">AutoAgile</a>.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>
