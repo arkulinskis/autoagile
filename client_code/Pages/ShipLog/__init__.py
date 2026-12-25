@@ -53,7 +53,7 @@ class ShipLog(ShipLogTemplate):
         elif d["crew"]["demo"]:
             self.off_text.text = "Demo crews can't publish. Start your own crew to share a ship log."
         else:
-            self.off_text.text = "Off. Publishing a week makes a page with a private-looking address and an RSS feed, and you can switch it off at any time." + (
+            self.off_text.text = "Off. Publishing a week makes a page with a hard-to-guess address and an RSS feed, and you can switch it off at any time." + (
                 "" if d["pack"] else " The page is part of the Crew Pack; writing and copying the draft is free.")
 
     def pick(self, i):
