@@ -602,6 +602,7 @@ import hashlib  # noqa: E402
 import hmac  # noqa: E402
 as_user(ana)
 nd = ok(call("create_crew", "Dawn", "DWN"))["crew"]["id"]
+ok(call("save_trust", nd, {"quality": False}))   # these cards are only titles
 nd_row = T.teams.get_by_id(nd)
 r = ok(call("create_agent", nd, "Dusk", "Claude Code", 2))
 tok, dusk = r["token"], T.agents.get_by_id(r["agent"]["id"])
@@ -756,6 +757,271 @@ del anvil.secrets.SECRETS["stripe_secret_key"]
 ok(call("delete_crew", nd, "DWN"))
 assert not [r for r in T.app_settings.search() if nd in r["key"] or r["value"] == nd and not r["key"].startswith("pack_session")], "a deleted crew leaves no links behind"
 
+# ---------------------------------------------------------------------------------- New Dawn, round 2: receipts, limits, compare, morning, demo, Prepsto
+TR, RC, CO, QU, PA = M["Trust"], M["Receipts"], M["Compare"], M["Quality"], M["Paths"]
+assert PA.overlaps(["src/api/**"], ["src/api/users.py"]) == ["src/api/users.py"] and not PA.overlaps(["src/api/*.py"], ["src/api/x/users.py"])
+assert PA.overlaps(["src/**/*.css"], ["src/ui/"]) and PA.overlaps(["docs"], ["docs/a.md"]) and not PA.overlaps(["docs/a.md"], ["docs/b.md"])
+q1 = QU.check({"title": "Make it better", "body": "Improve the page", "acceptance": [{"text": "Works as described"}]})
+assert not q1["ok"] and [r["id"] for r in q1["rules"] if not r["ok"]] == ["why", "test", "vague"], q1
+STORY = {"body": "Members can mute a noisy channel for 24 hours. The mute ends by itself after 24 hours.", "acceptance": [{"text": "A muted channel sends nothing for 24 hours"}]}
+assert QU.check(dict(STORY, title="Mute a noisy channel"))["ok"]
+sug = QU.check(dict(STORY, title="Mute a channel", acceptance=[]))["suggestion"]
+assert sug.startswith("Check: ") and sug[7:] in STORY["body"], "the suggestion is the card's own sentence"
+
+as_user(ana)
+tr = ok(call("create_crew", "Trusty", "TRU"))["crew"]["id"]
+tr_row = T.teams.get_by_id(tr)
+assert call("get_trust", tr)["settings"] == {"quality": True, "tags": ["human-only"], "budget": None}, "new crews start with the gate on"
+ok(call("update_crew", tr, {"wip": {"ready": 20, "doing": 20, "review": 20}}))
+r = ok(call("create_agent", tr, "Ada bot", "Claude Code", 5))
+adatok, ada = r["token"], T.agents.get_by_id(r["agent"]["id"])
+r = ok(call("create_agent", tr, "Bix bot", "Codex", 5))
+bixtok, bix = r["token"], T.agents.get_by_id(r["agent"]["id"])
+
+
+def story(title, **kw):
+    c = ok(call("quick_add", tr, title))["card"]
+    ok(call("update_card", c["id"], dict(STORY, **kw)))
+    ok(call("estimate_card", c["id"], GOOD))
+    ok(call("move_card", c["id"], "ready"))
+    return T.cards.get_by_id(c["id"])
+
+
+def http(op, data, token=None):
+    req.method, req.body = "POST", json.dumps(data)
+    req.headers = {"Content-Type": "application/json", "Authorization": "Bearer " + (token or adatok)}
+    r = anvil.server.ENDPOINTS["/agent/" + op]()
+    return r.status, json.loads(r.body)
+
+
+# --- human-only: refused on every route an agent has, by tag and by lane
+ARGS = {"claim": {}, "log": {"text": "hello", "cost_usd": 1}, "check": {"index": 0}, "submit": {"summary": "All done and tested"}, "release": {"reason": "x"}, "files": {"files": ["a.py"]}, "card": {}}
+assert set(ARGS) | {"whoami", "next", "cards", "propose"} == set(AG.OPS), "a new agent route needs a human-only test here"
+secret_card = story("Rotate the payment keys", labels=["Human only"])
+lane = ok(call("save_columns", tr, [{"id": "ready", "name": "Ready", "stage": "ready"}, {"id": "desk", "name": "At a desk", "stage": "ready"}, {"id": "doing", "name": "Doing", "stage": "doing"},
+                                    {"id": "review", "name": "Review", "stage": "review"}, {"id": "done", "name": "Done", "stage": "done"}]))
+ok(call("save_trust", tr, {"human_columns": ["desk"]}))
+bad(call("save_trust", tr, {"human_columns": ["desk", "ready"]}))
+cols = call("get_crew", tr)["crew"]["columns"]
+ok(call("save_columns", tr, [{k: x[k] for k in ("id", "name", "stage")} for x in cols]))
+assert [x["id"] for x in tr_row["columns"] if x.get("human")] == ["desk"], "saving the board keeps the people-only lanes"
+lane_card = story("Call the bank about fees")
+ok(call("move_card", lane_card.get_id(), "desk"))
+for hc in (secret_card, lane_card):
+    key = "TRU-%d" % hc["number"]
+    for held in (False, True):
+        hc["assignee_agent"] = ada if held else None    # even if a row said the agent holds it
+        n_ev = len(T.events.search(card=hc))
+        for op, extra in ARGS.items():
+            st, r = http(op, dict(extra, key=key))
+            assert st == 403 and r["code"] == "human_only", (op, st, r)
+            req.method = "POST"
+            r = mcp("tools/call", {"name": op, "arguments": dict(extra, key=key)}, token=adatok)[1]["result"]
+            assert r["isError"] and "people only" in r["content"][0]["text"], (op, r)
+            r = call("agent_console", ada.get_id(), "%s %s 0 word" % (op, key))["result"]
+            assert not r["ok"], (op, r)
+        assert hc["status"] == "ready" and len(T.events.search(card=hc)) == n_ev and not hc["guard"], "nothing changed"
+    hc["assignee_agent"] = None
+st, r = http("cards", {"status": "ready"})
+assert r["cards"] == [] and r["people_only"] == 2
+st, r = http("next", {})
+assert r["card"] is None and r["skipped"] == {"human_only": 2}, r
+bad(call("update_card", secret_card.get_id(), {"assignee": {"kind": "agent", "id": ada.get_id()}}))
+bad(call("quick_add", tr, "Sneaky card @adabot #human-only"))
+
+# --- the quality gate
+vague = ok(call("quick_add", tr, "Improve stuff"))["card"]
+ok(call("estimate_card", vague["id"], GOOD))
+ok(call("move_card", vague["id"], "ready"))
+st, r = http("claim", {"key": vague["key"]})
+assert st == 409 and r["code"] == "quality" and len(r["missing"]) >= 3, r
+assert http("next", {})[1]["skipped"].get("unclear") == 1
+bad(call("set_card_guard", vague["id"], {"override": "ok"}))
+ok(call("set_card_guard", vague["id"], {"override": "It's a trial card, see the call notes"}))
+assert http("claim", {"key": vague["key"]})[0] == 200
+assert http("release", {"key": vague["key"], "reason": "trial over"})[0] == 200
+ok(call("delete_card", vague["id"]))
+lv = T.teams.get(key="RKT") or tr_row
+assert T.app_settings.get(key="trust:" + lv.get_id()) is not None or not TR.settings(lv)["quality"], "off where nobody switched it on"
+
+# --- planned files and the collision warning
+k1, k2 = story("Mute a noisy channel"), story("Pin a message up top")
+r = http("claim", {"key": "TRU-%d" % k1["number"], "files": ["src/chat/**"]})[1]
+assert r["ok"] and r["collisions"] == [] and k1["guard"]["files"] == ["src/chat/**"]
+r = http("claim", {"key": "TRU-%d" % k2["number"], "files": ["src/chat/pin.py"]}, bixtok)[1]
+assert r["ok"] and r["collisions"][0]["card"]["who"] == "Ada bot" and "Same files" in r["warning"], r
+assert len(T.events.search(card=k1, kind="collision")) == 1 and len(T.events.search(card=k2, kind="collision")) == 1
+assert http("files", {"key": "TRU-%d" % k2["number"], "files": "nope" * 60}, bixtok)[0] == 400
+assert http("files", {"key": "TRU-%d" % k1["number"], "files": ["x"]}, bixtok)[0] == 403, "only the holder plans files"
+assert http("files", {"key": "TRU-%d" % k2["number"], "files": ["docs/pin.md"]}, bixtok)[1]["collisions"] == []
+assert len(call("get_trust", tr)["collisions"]) == 0
+ok(call("save_trust", tr, {"tags": "payments, legal"}))
+assert call("get_trust", tr)["settings"]["tags"] == ["human-only", "payments", "legal"]
+
+# --- budgets: agents stop, people don't
+K1 = "TRU-%d" % k1["number"]
+ok(call("set_card_guard", k1.get_id(), {"budget": "2.50"}))
+for no in (-1, "x", 99999, 0):
+    bad(call("set_card_guard", k1.get_id(), {"budget": no}))
+r = http("log", {"key": K1, "text": "Halfway", "cost_usd": 1.2})[1]
+assert r["budget"] == {"cap_usd": 2.5, "reported_usd": 1.2, "left_usd": 1.3, "reached": False} and "warning" not in r
+assert http("log", {"key": K1, "cost_usd": True})[0] == 400 and http("log", {"key": K1, "text": "x", "cost_usd": 3}, bixtok)[0] == 409
+assert "higher number stays" in http("log", {"key": K1, "cost_usd": 0.5})[1]["note"]
+r = http("log", {"key": K1, "cost_usd": 2.6})[1]
+assert r["budget"]["reached"] and "can't end your process" in r["warning"]
+for op, extra in (("check", {"index": 0}), ("files", {"files": ["a.py"]})):
+    st, r = http(op, dict(extra, key=K1))
+    assert st == 409 and r["code"] == "over_budget", (op, r)
+assert http("next", {})[1]["over_budget"] and len(T.events.search(card=k1, kind="budget")) == 2
+free = story("Another good story here")
+assert http("claim", {"key": "TRU-%d" % free["number"]})[1]["code"] == "over_budget"
+ok(call("update_card", k1.get_id(), {"acceptance": [{"text": "A muted channel sends nothing for 24 hours", "done": True}]}))
+ok(call("set_card_guard", k1.get_id(), {"budget": None}))
+ok(call("save_trust", tr, {"budget": 2}))
+assert TR.budget(tr_row, k1)["reached"], "the crew's usual cap counts when the card has none"
+ok(call("save_trust", tr, {"budget": ""}))
+
+# --- receipts: sources, nothing guessed, no reviewer from the agent, closed once a person decided
+old_style = http("submit", {"key": "TRU-%d" % k2["number"], "summary": "Pinning works, see the branch"}, bixtok)[1]
+assert old_style["ok"] and [x["source"] for x in old_style["receipt"]] == ["none"] * 4 and old_style["not_reported"] == ["files changed", "tests", "cost"], old_style
+for no in ({"files": 5}, {"tests": "all green"}, {"tests": {"passed": -1}}, {"cost_usd": "lots"}, {"files": ["a%d" % i for i in range(301)]}):
+    assert http("submit", dict(no, key=K1, summary="All done and tested"))[0] == 400, no
+assert k1["status"] == "doing"
+gh = ok(call("github_connect", tr))
+secret, hook = gh["secret"], gh["github"]["path"].split("/")[-1]
+REPO = {"name": "app", "full_name": "x/app", "default_branch": "main"}
+
+
+def gh_send(event, data):
+    x = deliver(event, dict(data, repository=REPO), sign=secret, hook=hook)
+    assert x.status == 200, x.body
+    return json.loads(x.body)["message"]
+
+
+gh_send("push", {"ref": "refs/heads/mute-work", "after": "s1", "commits": [{"id": "1", "distinct": True, "message": "a", "added": ["src/chat/mute.py"], "modified": ["src/chat/box.js"], "removed": []},
+        {"id": "2", "distinct": False, "message": "old", "added": ["other.py"]}, {"id": "3", "message": "Merge branch 'main'", "modified": ["lots.py"]}]})
+assert "ignored" in gh_send("push", {"ref": "refs/heads/main", "after": "s0", "commits": [{"added": ["m.py"]}]})
+PR = {"number": 31, "title": K1 + " mute", "html_url": "https://github.com/x/app/pull/31", "head": {"ref": "mute-work", "sha": "s1"}, "base": {"ref": "main"}, "changed_files": 3, "additions": 50,
+      "deletions": 4, "user": {"id": 1, "login": "bot"}}
+gh_send("pull_request", {"action": "opened", "pull_request": PR})
+assert k1["pulls"][0]["files"] == ["src/chat/mute.py", "src/chat/box.js"] and k1["pulls"][0]["files_n"] == 3
+gh_send("check_suite", {"action": "completed", "check_suite": {"head_branch": "mute-work", "head_sha": "s1", "conclusion": "failure", "app": {"name": "CI"}}})
+r = http("submit", {"key": K1, "summary": "Muting works now", "files": ["src/chat/mute.py"], "tests": {"command": "pytest", "passed": 9, "failed": 0}, "cost_usd": 2.7, "model": "m-1",
+                    "reviewer": "Ada bot", "reviewed_by": "Ana", "outcome": "approved"})[1]
+rec = call("get_receipts", k1.get_id())["receipts"][0]
+L = {(x["id"], x["source"]): x for x in rec["lines"]}
+assert L[("files", "agent")]["text"] == "1 file" and "3 files" in L[("files", "github")]["text"] and "GitHub counts 3" in L[("files", "github")]["warn"], rec
+assert "9 passed" in L[("tests", "agent")]["text"] and "checks failed" in L[("tests", "github")]["warn"] and L[("cost", "agent")]["text"] == "$2.70 with m-1"
+assert L[("review", "none")]["text"] == "Nobody yet" and rec["outcome"] == "waiting", "an agent can't write the reviewer"
+gh_send("pull_request", {"action": "synchronize", "pull_request": dict(PR, head={"ref": "mute-work", "sha": "s2"}, changed_files=4)})
+rec = call("get_receipts", k1.get_id())["receipts"][0]
+assert not [x for x in rec["lines"] if x["id"] == "tests" and x["source"] == "github"], "checks of an older commit don't count"
+gh_send("check_suite", {"action": "completed", "check_suite": {"head_branch": "mute-work", "head_sha": "s2", "conclusion": "success", "app": {"name": "CI"}}})
+gh_send("pull_request_review", {"action": "submitted", "pull_request": dict(PR, head={"ref": "mute-work", "sha": "s2"}), "review": {"state": "approved", "user": {"login": "robo[bot]", "type": "Bot"}}})
+gh_send("pull_request_review", {"action": "submitted", "pull_request": dict(PR, head={"ref": "mute-work", "sha": "s2"}), "review": {"state": "approved", "user": {"login": "kim", "type": "User"}}})
+assert [x["text"] for x in call("get_receipts", k1.get_id())["receipts"][0]["lines"] if x["id"] == "review"] == ["kim approved the pull request"]
+ok(call("review_card", k1.get_id(), "send_back", "The mute has to end by itself"))
+assert T.receipts.get(card=k1)["outcome"] == "sent_back" and T.receipts.get(card=k1)["reviewer"]["name"] == "Ana"
+assert http("submit", {"key": K1, "summary": "Fixed the expiry too", "cost_usd": 3.1})[0] == 200
+ok(call("review_card", k1.get_id(), "approve"))
+first = [r for r in T.receipts.search(card=k1) if r["outcome"] == "approved"][0]
+frozen = json.dumps([first["reported"], first["github"], first["reviewer"]], sort_keys=True)
+for op, extra in ARGS.items():
+    if op != "card":
+        assert http(op, dict(extra, key=K1, cost_usd=99, reviewer="me"))[0] == 409, op
+gh_send("pull_request_review", {"action": "submitted", "pull_request": PR, "review": {"state": "changes_requested", "user": {"login": "kim", "type": "User"}}})
+assert k1["status"] == "done" and json.dumps([first["reported"], first["github"], first["reviewer"]], sort_keys=True) == frozen, "an approved receipt never changes"
+w = RC.stats(tr_row)["crew"]
+assert w["n"] == 2 and w["with_cost"] == 1 and w["cost"] == 3.1, w
+
+# --- two attempts
+base = story("Quiet hours for alerts", points=5)
+ok(call("estimate_card", base.get_id(), GOOD))
+bad(call("start_compare", base.get_id(), ada.get_id(), ada.get_id()))
+bad(call("start_compare", secret_card.get_id(), ada.get_id(), bix.get_id()))
+n_done = call("get_insights", tr)["done_total"]
+tw = ok(call("start_compare", base.get_id(), ada.get_id(), bix.get_id()))
+twin = M["Model"].card_by_key(tr_row, tw["other"])
+assert twin["assignee_agent"] == bix and twin["points"] is None and base["assignee_agent"] == ada
+for t_, k_, cost in ((adatok, tw["key"], 1.0), (bixtok, tw["other"], 2.0)):
+    r = http("claim", {"key": k_, "files": ["src/alerts/**"]}, t_)[1]
+    assert r["ok"] and r["collisions"] == [], "two attempts are meant to meet"
+    assert http("submit", {"key": k_, "summary": "Attempt handed in", "cost_usd": cost}, t_)[0] == 200
+bad(call("review_card", base.get_id(), "approve"))
+bad(call("move_card", twin.get_id(), "done"))
+v = ok(call("get_compare", tr, tw["key"]))
+assert [s["agent"]["name"] for s in v["view"]["sides"]] == ["Ada bot", "Bix bot"] and all(s["can_pick"] for s in v["view"]["sides"]) and len(v["pairs"]) == 1
+assert [x for x in call("get_morning", tr)["decisions"] if x["kind"] == "Pick one"]
+pts = base["points"]
+ok(call("pick_attempt", twin.get_id(), "Smaller change"))
+assert twin["status"] == "done" and twin["points"] == pts and base["status"] == "closed"
+bad(call("pick_attempt", base.get_id()))
+assert call("get_insights", tr)["done_total"] == n_done + 1, "one story, counted once"
+assert RC.stats(tr_row)["crew"]["not_picked"] == 1 and call("get_reports", tr)["attempts"]["lost_cost"] == 1.0
+assert tw["key"] not in [x["k"] for x in call("get_reports", tr)["cards"]]
+st, r = http("log", {"key": tw["key"], "text": "hi"})
+assert st == 409 and r["code"] == "not_picked"
+assert call("get_board", tr) and call("get_deck", tr) and call("get_standup", tr, 7) and call("get_flow", tr) and call("get_backlog", tr)
+base2 = story("Mute alerts at night")
+tw2 = ok(call("start_compare", base2.get_id(), ada.get_id(), bix.get_id()))
+ok(call("cancel_compare", base2.get_id()))
+assert M["Model"].card_by_key(tr_row, tw2["other"])["status"] == "closed" and not CO.info(base2)
+
+# --- the morning page
+m0 = ok(call("get_morning", tr))
+assert not m0["first"] or m0["last"] is None
+assert m0["spent"] and m0["handed"] and len(m0["done"]) >= 2
+T.app_settings.get(key="morning:%s:%s" % (tr, ana.get_id()))["value"] = {"last": (now - dt.timedelta(hours=9)).isoformat(), "since": None}
+m1 = ok(call("get_morning", tr))
+assert m1["since"][:16] == (now - dt.timedelta(hours=9)).isoformat()[:16] and ok(call("get_morning", tr))["since"] == m1["since"], "a reload is the same visit"
+bad(call("get_morning", tr, "yesterday"))
+
+# --- Prepsto, against a stand-in: this test never reaches the network
+KEYP = "psk_abcdefghij1234567890WXYZ"
+TICK = {"id": "169-4096", "url": "https://prepsto.com/#t/169-4096", "kind": "bug", "status": "planned", "message": "The mute button is gone on my phone. Please bring it back.", "from": "Someone Private",
+        "link": {"id": "l1", "name": "Website"}}
+HTTP.REPLIES["https://prepsto.com/_/api/v1/me"] = {"ok": True, "user": {"name": "Ana"}, "key": {"scopes": ["read", "write"]}, "links": [{"id": "l1", "name": "Website"}]}
+HTTP.REPLIES["https://prepsto.com/_/api/v1/tickets"] = lambda url, method, data: {"ok": True, "ticket": TICK} if "169-4096" in url else {"ok": True, "tickets": [TICK], "total": 1}
+bad(call("prepsto_connect", tr, "hello"))
+bad(call("prepsto_tickets", tr))
+pc = ok(call("prepsto_connect", tr, KEYP))
+got = ok(call("prepsto_tickets", tr))
+bad(call("prepsto_tickets", tr, "planned", "other&status=all"))
+bad(call("prepsto_story", tr, "../me"))
+s1 = ok(call("prepsto_story", tr, "169-4096"))
+assert ok(call("prepsto_story", tr, "169-4096"))["key"] == s1["key"], "one ticket, one card"
+pcard = M["Model"].card_by_key(tr_row, s1["key"])
+assert "Someone Private" not in json.dumps([got, pcard["body"], pcard["title"]]) and pcard["type"] == "bug"
+bad(call("prepsto_close", pcard.get_id()))
+ok(call("move_card", pcard.get_id(), "done"))
+n_call = len(HTTP.CALLS)
+ok(call("prepsto_close", pcard.get_id()))
+bad(call("prepsto_close", pcard.get_id()))
+assert len(HTTP.CALLS) == n_call + 1, "closed once, by one confirmed click"
+seen = json.dumps([pc, got, call("get_prepsto", tr), call("get_crew", tr), call("export_crew", tr), call("get_card", tr, s1["key"])], default=str)
+assert KEYP not in seen and "WXYZ" in seen, "the key never leaves the server"
+as_user(bob)
+for f, a in (("get_trust", ()), ("save_trust", ({"quality": False},)), ("get_compare", ()), ("get_morning", ()), ("get_prepsto", ()), ("prepsto_connect", (KEYP,)), ("prepsto_disconnect", ()),
+             ("prepsto_tickets", ()), ("prepsto_story", ("169-4096",))):
+    assert denied(f, tr, *a), f
+for f, a in (("set_card_guard", ({"budget": 1},)), ("get_receipts", ()), ("pick_attempt", ()), ("cancel_compare", ()), ("start_compare", ("a", "b")), ("prepsto_close", ())):
+    assert denied(f, pcard.get_id(), *a), f
+bad(call("prepsto_connect", nova.get_id() if hasattr(nova, "get_id") else nova, KEYP)) if not denied("prepsto_connect", nova.get_id() if hasattr(nova, "get_id") else nova, KEYP) else None
+
+# --- the public demo: a stranger sees the example crew, never what somebody typed into the sandbox
+as_user(ana)
+ok(call("quick_add", nova.get_id() if hasattr(nova, "get_id") else nova, "PRIVATE words typed into the sandbox"))
+as_user(None)
+pd = ok(call("public_demo"))
+assert pd["example"] and pd["compare"] and len(pd["receipts"]) == 3 and len(pd["decisions"]) == 3 and "PRIVATE" not in json.dumps(pd) and "@" not in json.dumps(pd)
+assert {"agent", "github"} <= {x["source"] for r in pd["receipts"] for x in r["lines"]}
+as_user(ana)
+ok(call("delete_agent", bix.get_id()))
+assert [r for r in T.receipts.search(team=tr_row) if r["agent"] is None and r["agent_name"] == "Bix bot"]
+ok(call("delete_crew", tr, "TRU"))
+assert not [r for r in T.app_settings.search() if tr in r["key"] or r["value"] == tr], "a deleted crew leaves nothing behind"
+assert not [r for r in T.receipts.search() if not r["is_demo"]]
+
 # ---------------------------------------------------------------------------------- admin + demo removal
 as_user(admin)
 ov = call("admin_overview")
@@ -792,7 +1058,7 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "public_status", "public_shiplog"}
+PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "public_status", "public_shiplog", "public_demo"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

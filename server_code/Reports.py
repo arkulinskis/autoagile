@@ -10,6 +10,7 @@ from anvil.tables import app_tables
 from . import common as C
 from . import Model as M
 from . import Metrics
+from . import Receipts
 
 MAX_CARDS = 4000
 
@@ -21,6 +22,8 @@ def get_reports(team_id):
     cols = M.columns_of(t)
     cards = []
     for c in rows:
+        if c["status"] == "closed":
+            continue   # an attempt that wasn't picked is not finished work; "attempts" below counts it
         cards.append({"k": M.card_key(c), "t": c["title"], "y": c["type"] or "story", "s": c["status"], "p": c["points"],
                       "c": C.iso(c["created"]), "st": C.iso(c["started"]), "rv": C.iso(c["review_at"]), "d": C.iso(c["done_at"]),
                       "e": c["epic"].get_id() if c["epic"] else None, "sp": c["sprint"].get_id() if c["sprint"] else None,
@@ -37,4 +40,4 @@ def get_reports(team_id):
             "sprints": [{"id": s.get_id(), "name": s["name"], "number": s["number"], "state": s["state"], "start": C.iso(s["start"]),
                          "end": C.iso(s["end"]), "committed": s["committed"] or 0, "done": s["done_points"] or 0, "goal": s["goal"] or ""}
                         for s in sprints],
-            "velocity": vel, "columns": cols}
+            "velocity": vel, "columns": cols, "attempts": Receipts.stats(t, 90)["crew"]}

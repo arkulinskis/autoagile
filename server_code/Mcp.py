@@ -1,7 +1,7 @@
 """MCP: the agent API as tools, for Claude Code, Codex, Cursor and any other Model Context Protocol client.
 
 One address, <app>/_/api/mcp, and the agent's own token (Authorization: Bearer aa_...). Every tool runs Agents.agent_op as that
-agent, so the rules are exactly those of the HTTP API: its crew only, WIP limits, the review brake, and no way to reach Done.
+agent, so the rules are exactly those of the HTTP API: its crew only, WIP limits, the review brake, people-only work, budgets, and no way to reach Done.
 
 Streamable HTTP with plain JSON replies, no sessions, no streams. Both eras of the protocol are served:
   2026-07-28        every request carries its version in _meta and in the headers; server/discover instead of a handshake
@@ -22,11 +22,13 @@ LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"]
 VERSIONS = [MODERN] + LEGACY
 META = "io.modelcontextprotocol/"
 INFO = {"name": "autoagile", "title": "AutoAgile board", "version": "1.0.0"}
-INSTRUCTIONS = ("Your crew's work board. Call next, read the whole brief, claim the card, then work. Log at milestones and when unsure, check "
-                "criteria as they pass, and submit with a summary, how you tested it and the pull request link. A person approves in Review: "
+INSTRUCTIONS = ("Your crew's work board. Call next, read the whole brief, claim the card with the files you plan to touch, then work. Log at milestones and when unsure, with your cost so far if you know it, check "
+                "criteria as they pass, and submit with a summary, the files you changed, the test result, the cost and the pull request link. Leave out what you don't know: the receipt then says not reported. A person approves in Review: "
                 "you can't move cards to Done. If a card comes back, the reasons are in its brief under Review feedback.")
 
 KEY = {"type": "string", "description": "The card's key, like NOVA-12."}
+PLAN = {"type": "array", "items": {"type": "string"}, "maxItems": 30, "description": "Paths or patterns you plan to touch, like src/api/** or docs/setup.md."}
+COST = {"type": "number", "minimum": 0, "description": "Your total cost on this card so far, in US dollars. Leave it out if you don't know it."}
 
 
 def _tool(op, title, props=None, required=(), read=False, again=False):
@@ -42,14 +44,19 @@ TOOLS = [
     _tool("next", "Next card for me", read=True),
     _tool("cards", "List cards", {"status": {"type": "string", "enum": M.STATUSES, "description": "The column. Ready when left out."}}, read=True),
     _tool("card", "Read a card", {"key": KEY}, ["key"], read=True),
-    _tool("claim", "Claim a card", {"key": KEY}, ["key"]),
-    _tool("log", "Log progress", {"key": KEY, "text": {"type": "string", "description": "What happened, or what you are unsure about."}}, ["key", "text"]),
+    _tool("claim", "Claim a card", {"key": KEY, "files": PLAN}, ["key"]),
+    _tool("files", "Say which files I'll touch", {"key": KEY, "files": PLAN}, ["key", "files"], again=True),
+    _tool("log", "Log progress", {"key": KEY, "text": {"type": "string", "description": "What happened, or what you are unsure about."}, "cost_usd": COST}, ["key"]),
     _tool("check", "Tick a criterion", {"key": KEY, "index": {"type": "integer", "minimum": 0, "description": "The criterion's number, from 0."},
                                         "done": {"type": "boolean", "description": "False unticks it."}}, ["key", "index"], again=True),
     _tool("submit", "Hand in for review", {
         "key": KEY, "summary": {"type": "string", "description": "What changed, for the person who reviews it."},
         "tested": {"type": "string", "description": "How you tested it."}, "risk": {"type": "string", "enum": ["low", "medium", "high"]},
-        "links": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "url": {"type": "string"}}, "required": ["url"]}}},
+        "links": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "url": {"type": "string"}}, "required": ["url"]}},
+        "files": {"type": "array", "items": {"type": "string"}, "maxItems": 300, "description": "The paths you changed, from the root of the repository."},
+        "tests": {"type": "object", "description": "The last full test run. Leave it out if you ran none.", "properties": {
+            "command": {"type": "string"}, "passed": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "skipped": {"type": "integer", "minimum": 0}}},
+        "cost_usd": COST, "model": {"type": "string", "description": "The model you ran on."}},
         ["key", "summary"]),
     _tool("release", "Give a card back", {"key": KEY, "reason": {"type": "string"}}, ["key", "reason"]),
     _tool("propose", "Propose a card", {"title": {"type": "string"}, "body": {"type": "string"}, "type": {"type": "string", "enum": M.TYPES}}, ["title"]),

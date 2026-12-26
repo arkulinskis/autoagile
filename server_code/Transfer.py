@@ -17,6 +17,8 @@ from anvil.tables import app_tables
 from . import common as C
 from . import Model as M
 from . import Gates
+from . import Receipts
+from . import Trust
 
 MAX_BATCH = 250
 TYPE_MAP = {"bug": "bug", "defect": "bug", "incident": "bug", "problem": "bug", "story": "story", "user story": "story",
@@ -175,6 +177,7 @@ def import_cards(team_id, items, opts=None):
                                      created_by=me, updated=now, moved_at=done_at or review_at or started or created, started=started,
                                      review_at=review_at if status in ("review", "done") else None, done_at=done_at,
                                      source=source or None, is_demo=False)
+        Trust.release_from_agent(t, c, me)   # people-only tags hold for imported cards too
         if source:
             have.add(source)
         for cm in (it.get("comments") or [])[:50] if isinstance(it.get("comments"), list) else []:
@@ -206,10 +209,10 @@ def export_crew(team_id):
             who = M.person(e["actor_user"], e["actor_agent"])
             comments.setdefault(e["card"].get_id(), []).append({"who": who["name"] if who else "AutoAgile", "kind": e["kind"],
                                                                 "text": e["text"], "created": C.iso(e["created"])})
-    out_cards = []
+    out_cards, not_picked = [], []
     for c in cards:
         d = M.card_dict(c, full=True)
-        out_cards.append({"key": d["key"], "title": d["title"], "body": d["body"], "type": d["type"], "status": d["status"],
+        (not_picked if c["status"] == "closed" else out_cards).append({"key": d["key"], "title": d["title"], "body": d["body"], "type": d["type"], "status": d["status"],
                           "column": M.column_name(cols, M.column_of(c, cols)), "column_id": M.column_of(c, cols),
                           "priority": d["priority"], "points": d["points"], "points_src": d["points_src"], "gates": d["gates"],
                           "acceptance": d["acceptance"], "labels": d["labels"], "links": d["links"],
@@ -218,7 +221,7 @@ def export_crew(team_id):
                           "epic": d["epic"]["title"] if d["epic"] else None, "sprint": d["sprint"]["name"] if d["sprint"] else None,
                           "blocked": d["blocked"], "blocked_reason": d["blocked_reason"], "source": d["source"],
                           "created": d["created"], "started": d["started"], "review_at": d["review_at"], "done_at": d["done_at"],
-                          "comments": comments.get(c.get_id(), [])})
+                          "comments": comments.get(c.get_id(), []), "limits": Trust.guard(c), "receipts": Receipts.for_card(c, 50)})
     epics = sorted(app_tables.epics.search(team=t), key=lambda e: e["rank"] or 0)
     sprints = sorted(app_tables.sprints.search(team=t), key=lambda s: s["number"] or 0)
     reqs = sorted(app_tables.requests.search(team=t), key=lambda r: r["created"])
@@ -238,7 +241,7 @@ def export_crew(team_id):
                       "votes": len(r["votes"] or []), "status": r["status"], "answer": r["answer"] or "", "created": C.iso(r["created"]),
                       "answered_at": C.iso(r["answered_at"]), "card": M.card_key(r["card"]) if r["card"] is not None else None}
                      for r in reqs],
-        "cards": out_cards,
+        "cards": out_cards, "attempts_not_picked": not_picked, "agent_limits": Trust.settings(t),
         "activity": [{"kind": e["kind"], "text": e["text"], "created": C.iso(e["created"]),
                       "card": M.card_key(e["card"]) if e["card"] is not None else None} for e in events[-5000:]],
     })

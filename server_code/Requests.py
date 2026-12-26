@@ -14,6 +14,7 @@ import random
 import re
 
 import anvil.server
+from anvil import tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -113,6 +114,7 @@ def get_requests(team_id):
 
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def answer_request(request_id, status, answer=""):
     r, t, me, role = _access_request(request_id, crew_only=True)
     if status not in STATUSES:

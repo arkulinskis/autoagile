@@ -291,6 +291,16 @@ db_schema:
         width: 200
       name: source
       type: string
+    - admin_ui:
+        order: 30
+        width: 200
+      name: guard
+      type: simpleObject
+    - admin_ui:
+        order: 31
+        width: 200
+      name: pulls
+      type: simpleObject
     indexes: []
     server: full
     title: Cards
@@ -595,6 +605,70 @@ db_schema:
     indexes: []
     server: full
     title: Crew members
+  receipts:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: team
+      target: teams
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: card
+      target: cards
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: agent
+      target: agents
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: agent_name
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: reported
+      type: simpleObject
+    - admin_ui:
+        order: 6
+        width: 200
+      name: github
+      type: simpleObject
+    - admin_ui:
+        order: 7
+        width: 200
+      name: reviewer
+      type: simpleObject
+    - admin_ui:
+        order: 8
+        width: 200
+      name: outcome
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: closed_at
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Work receipts
   requests:
     client: none
     columns:

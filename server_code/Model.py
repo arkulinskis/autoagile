@@ -15,13 +15,15 @@ import re
 import datetime as dt
 
 import anvil.server
+import anvil.tables.query as q
 from anvil.tables import app_tables
 
 from . import common as C
 from . import Gates
 
 STATUSES = ["backlog", "ready", "doing", "review", "done"]
-STATUS_LABEL = {"backlog": "Backlog", "ready": "Ready", "doing": "Doing", "review": "Review", "done": "Done"}
+STATUS_LABEL = {"backlog": "Backlog", "ready": "Ready", "doing": "Doing", "review": "Review", "done": "Done",
+                "closed": "Not picked"}   # closed: the other of two attempts (Compare.py). It has no column and nobody can move a card there
 BOARD = ["ready", "doing", "review", "done"]
 TYPES = ["story", "bug", "task", "spike", "chore"]
 PRIORITIES = [0, 1, 2, 3]
@@ -70,7 +72,10 @@ def clean_columns(cols):
         if wip is not None and not 1 <= wip <= 50:
             wip = None
         seen.add(cid)
-        out.append({"id": cid, "name": name, "stage": c["stage"], "wip": wip})
+        col = {"id": cid, "name": name, "stage": c["stage"], "wip": wip}
+        if c.get("human") and c["stage"] in ("ready", "doing"):
+            col["human"] = True   # agents may not touch cards in this lane (Trust.human_reason)
+        out.append(col)
     for d in default_columns():
         if not any(c["stage"] == d["stage"] for c in out):
             if d["id"] in seen:
@@ -95,7 +100,7 @@ def column_name(cols, cid):
     for x in cols:
         if x["id"] == cid:
             return x["name"]
-    return cid
+    return STATUS_LABEL.get(cid, cid)
 
 
 def level_info(n):
@@ -229,11 +234,13 @@ def delete_team_rows(t):
     GitHub.forget(t)
     ShipLog.forget(t)
     code = C.get_setting("status_of:" + t.get_id())
-    for key in ["flow:" + t.get_id(), "reviewing:" + t.get_id(), "pack:" + t.get_id(), "status_of:" + t.get_id()] + (["status:" + code] if code else []):
+    for row in app_tables.app_settings.search(key=q.like("morning:%s:%%" % t.get_id())):
+        row.delete()
+    for key in [k + ":" + t.get_id() for k in ("flow", "reviewing", "pack", "status_of", "trust", "claims", "branches", "prepsto")] + (["status:" + code] if code else []):
         row = app_tables.app_settings.get(key=key)
         if row is not None:
             row.delete()
-    for table in ("alerts", "requests", "events", "cards", "sprints", "epics", "agents", "members"):
+    for table in ("alerts", "requests", "receipts", "events", "cards", "sprints", "epics", "agents", "members"):
         for r in getattr(app_tables, table).search(team=t):
             r.delete()
     t.delete()

@@ -15,11 +15,13 @@ import datetime as dt
 import random
 import time
 
+from anvil import tables
 from anvil.tables import app_tables
 
 from . import common as C
 from . import Gates
 from . import Model as M
+from . import Receipts
 
 DEMO_USERS = [
     ("maya", "Maya Chen", "maya.demo@example.com"),
@@ -31,7 +33,7 @@ DEMO_USERS = [
     ("jo", "Jo Becker", "jo.demo@example.com"),
 ]
 # Children before parents.
-DEMO_TABLES = ["alerts", "requests", "events", "cards", "sprints", "epics", "agents", "members", "teams"]
+DEMO_TABLES = ["alerts", "requests", "receipts", "events", "cards", "sprints", "epics", "agents", "members", "teams"]
 
 RANGES = {1: (0, 1), 2: (2, 3), 3: (4, 6), 5: (7, 9), 8: (10, 12), 13: (13, 15), 21: (16, 18)}
 SAFE = ["scope", "novelty"]
@@ -45,20 +47,28 @@ def ensure_loaded():
     """The first visitor loads the demo. Someone who arrives in the same seconds waits for it: a second load would delete
     the rows the first one is still writing."""
     now = state()
-    if now == "never":
-        C.set_setting("demo", "loading")
+    if now == "never" and _first_load():
         try:
             load()
         except Exception:
             C.set_setting("demo", "never")   # so the next visitor tries again
             raise
-    elif now == "loading":
+    elif now in ("never", "loading"):
         for _ in range(40):
             time.sleep(0.5)
             if state() != "loading":
                 return
         print("DemoData: the first load didn't finish in 20 seconds; loading again")
         load()
+
+
+@tables.in_transaction
+def _first_load():
+    """True for exactly one visitor, also when two arrive at the same moment."""
+    if state() != "never":
+        return False
+    C.set_setting("demo", "loading")
+    return True
 
 
 def gates_for(rng, points, solo=False, spike=False):
@@ -99,6 +109,8 @@ def load():
     _pixl(rng, U, now, today)
     from . import Standup
     Standup.set_demo_code(nova, "NOVA4LIVE")  # the example public status link: #status/NOVA4LIVE
+    from . import PublicDemo
+    PublicDemo.keep(nova)   # the copy strangers see on #demo, taken before anyone can edit the crew
     C.set_setting("demo", "loaded")
     return counts()
 
@@ -367,7 +379,15 @@ def _nova(rng, U, now, today):
             ("Copy link button on the station page", 1, u303, 34, 20, "Copies the station's address and says so.")]:
         cur.append(b.add(title, p, "review", solo=True, created=now - dt.timedelta(hours=t0 + 6), started=now - dt.timedelta(hours=t0),
               review_at=now - dt.timedelta(hours=t1), moved_at=now - dt.timedelta(hours=t1), sprint=act, assignee_agent=who, epic=E["web"], body=body, acceptance=[{"text": "Behaves as described", "done": True}, {"text": "Covered by a test", "done": True}]))
+    for who, t0, t1, pts in ((claude, 16, 11, 3), (u303, 16, 8, None)):
+        s = b.add("Quiet hours for chat notifications", 3, "review", solo=True, created=now - dt.timedelta(hours=t0 + 2), started=now - dt.timedelta(hours=t0),
+                  review_at=now - dt.timedelta(hours=t1), moved_at=now - dt.timedelta(hours=t1), sprint=act, assignee_agent=who, epic=E["chat"],
+                  body="Listeners set a start and an end time. No chat notification arrives between them, in the listener's own time zone.",
+                  acceptance=[{"text": "No notification arrives between 22:00 and 07:00 local time", "done": True}, {"text": "The listener can switch it off", "done": True}])
+        s["points"], s["points_src"] = pts, "gates" if pts else None
+        cur.append(s)
     b.write()
+    _trust(t, U, now, b, claude, u303)
     _requests(t, U, now, b, [
         ("Let listeners tip the show host", "Our hosts would love a tip jar during live shows.", "sam", 17, 6, "open", "", None),
         ("Show the live listener count on the station page", "Listeners like seeing they're not alone.", "sam", 3, 9, "open", "", None),
@@ -437,6 +457,61 @@ def _nova(rng, U, now, today):
     for when, kind, text, card, user, agent in ev:
         M.log(t, kind, text, card=card, user=user, agent=agent, when=when, demo=True)
     return t
+
+
+def _trust(t, U, now, b, claude, u303):
+    """Example work receipts, budgets, planned files, people-only work and a comparison for NOVA. All made up, like the rest of the crew."""
+    C.set_setting("trust:" + t.get_id(), {"quality": True, "tags": ["payments"], "budget": 8.0})
+    by = {s["title"]: s["row"] for s in b.specs}
+    repo = "nova/player"
+
+    def pull(n, branch, files, added, removed, checks="success", state="open", reviews=None, merged_by=None):
+        x = {"repo": repo, "n": n, "url": "https://example.com/nova/pull/%d" % n, "title": "", "branch": branch, "sha": "demo%d" % n, "state": state, "files_n": len(files),
+             "added": added, "removed": removed, "files": files, "checks": {"Nova CI": {"result": checks, "sha": "demo%d" % n}} if checks else {}, "reviews": reviews or {}}
+        return dict(x, merged_by=merged_by) if merged_by else x
+
+    def receipt(c, agent, reported, outcome="waiting", reviewer=None):
+        when = c["review_at"]
+        if reported.get("cost_usd") is not None:
+            g = dict(c["guard"] or {})
+            c["guard"] = dict(g, spent={agent.get_id(): {"name": agent["name"], "usd": reported["cost_usd"], "at": C.iso(when)}})
+        app_tables.receipts.add_row(team=t, card=c, agent=agent, agent_name=agent["name"], created=when, reported=reported, outcome=outcome, reviewer=reviewer, is_demo=True,
+                                    github=Receipts.confirmed(c) if outcome != "waiting" else None, closed_at=c["done_at"] if outcome == "approved" else None)
+    maya = {"name": "Maya Chen", "how": "here"}
+    c = by["Rate-limit chat messages per listener"]
+    files = ["src/chat/limiter.py", "src/chat/box.js", "tests/test_limiter.py"]
+    c["pulls"] = [pull(412, "nova-rate-limit", files, 148, 12, state="merged", merged_by="maya-example")]
+    receipt(c, claude, {"files": files, "tests": {"command": "pytest tests/test_limiter.py", "passed": 9, "failed": 0, "skipped": 0}, "cost_usd": 2.15}, "approved", maya)
+    c = by["Moderator can mute a listener"]
+    files = ["src/chat/moderation.py", "src/chat/menu.js", "src/chat/banner.js", "tests/test_moderation.py"]
+    c["pulls"] = [pull(418, "nova-mute", files, 312, 40)]
+    c["guard"] = {"budget": 6.0}
+    receipt(c, claude, {"files": files, "tests": {"command": "pytest tests/test_moderation.py", "passed": 12, "failed": 0, "skipped": 0}, "cost_usd": 3.8})
+    c = by["Collapse repeated join messages"]
+    files = ["src/chat/joins.js", "tests/joins.test.js"]
+    c["pulls"] = [pull(421, "nova-joins", files + ["src/chat/list.js"], 64, 18, checks="failure")]
+    receipt(c, claude, {"files": files, "tests": {"command": "npm test", "passed": 41, "failed": 0, "skipped": 2}, "cost_usd": 1.2})
+    receipt(by["Show the current song in the browser tab"], u303, {"files": ["src/player/title.js"], "tested": "Opened the player and watched the tab for two songs."})
+    c = by["Unit tests for the schedule parser"]
+    c["pulls"] = [pull(423, "nova-schedule-tests", ["tests/test_schedule.py"], 205, 0)]
+    receipt(c, claude, {"files": ["tests/test_schedule.py"], "tests": {"command": "pytest tests/test_schedule.py", "passed": 23, "failed": 0, "skipped": 0}, "cost_usd": 1.64})
+    receipt(by["Copy link button on the station page"], u303, {})
+    c = by["Profanity filter for chat (English and French)"]
+    c["guard"] = {"budget": 4.0, "spent": {u303.get_id(): {"name": u303["name"], "usd": 4.1, "at": C.iso(now - dt.timedelta(hours=9))}},
+                  "files": ["src/chat/filter.py", "src/chat/server.py", "src/chat/words/**"], "told_by": u303["name"]}
+    by["Spike: websocket load at 10,000 listeners"]["guard"] = {"files": ["src/chat/server.py", "tools/load/**"], "told_by": "Theo Martin"}
+    by["Dashboard: live listener graph"]["guard"] = {"files": ["src/dashboard/**"], "told_by": "Maya Chen"}
+    by["Station payouts"]["labels"] = ["human-only"]
+    a, z = [x["row"] for x in b.specs if x["title"] == "Quiet hours for chat notifications"]
+    at = C.iso(now - dt.timedelta(hours=16))
+    for c, side, other in ((a, "A", z), (z, "B", a)):
+        c["guard"] = {"attempt": {"group": "demo-pair", "side": side, "other": other["number"], "by": "Theo Martin", "at": at, "picked": None, "points": 3, "points_src": "gates"}}
+    files = ["src/chat/quiet.py", "src/settings/quiet.js", "tests/test_quiet.py"]
+    a["pulls"] = [pull(426, "nova-quiet-a", files, 171, 9)]
+    receipt(a, claude, {"files": files, "tests": {"command": "pytest", "passed": 118, "failed": 0, "skipped": 1}, "cost_usd": 2.9})
+    files = ["src/chat/quiet.py", "src/chat/server.py", "src/settings/index.js", "src/settings/quiet.js", "src/db/listeners.py"]
+    z["pulls"] = [pull(427, "nova-quiet-b", files, 398, 77)]
+    receipt(z, u303, {"files": files, "tests": {"command": "pytest", "passed": 111, "failed": 0, "skipped": 0}, "cost_usd": 1.35})
 
 
 PIXL_TITLES = [
@@ -535,6 +610,9 @@ def remove(remember=True):
             r.delete()
     for u in app_tables.users.search(is_demo=True):
         u.delete()
+    row = app_tables.app_settings.get(key="demo_public")
+    if row is not None:
+        row.delete()
     if remember:
         C.set_setting("demo", "removed")
     return counts()

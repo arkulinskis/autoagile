@@ -23,7 +23,7 @@ def crew_summary(t, role):
     return {"id": t.get_id(), "name": t["name"], "key": t["key"], "level": t["level"] or 1,
             "level_name": M.level_info(t["level"])["name"], "role": role, "demo": bool(t["is_demo"]),
             "mission": t["mission"] or "", "members": len(app_tables.members.search(team=t)),
-            "cards": len(cards), "open": len([c for c in cards if c["status"] != "done"])}
+            "cards": len(cards), "open": len([c for c in cards if c["status"] not in ("done", "closed")])}
 
 
 @anvil.server.callable(require_user=True)
@@ -75,6 +75,7 @@ def create_crew(name, key=None, mission="", level=1):
                                  level_log=[{"level": level, "at": C.iso(C.now()), "by": C.name_of(me), "forced": False}],
                                  is_demo=False)
     app_tables.members.add_row(team=t, user=me, role="owner", joined=C.now(), is_demo=False)
+    C.set_setting("trust:" + t.get_id(), {"quality": True, "tags": [], "budget": None})   # new crews start with the story quality gate on
     M.log(t, "crew", "%s started the crew at level %d (%s)." % (C.name_of(me), level, M.level_info(level)["name"]), user=me)
     return C.ok(crew=crew_summary(t, "owner"))
 
@@ -198,7 +199,8 @@ def save_columns(team_id, columns):
     for st in M.BOARD:
         if not any(c.get("stage") == st for c in incoming):
             return C.fail("Keep at least one %s column: agents, levels and reports rely on it." % M.STATUS_LABEL[st])
-    cols = M.clean_columns(incoming)
+    human = set(x["id"] for x in M.columns_of(t) if x.get("human"))   # set in #rules; this page doesn't send it
+    cols = M.clean_columns([dict(x, human=x.get("id") in human) for x in incoming])
     ids = set(c["id"] for c in cols)
     for card in app_tables.cards.search(team=t):
         if card["column"] and card["column"] not in ids:

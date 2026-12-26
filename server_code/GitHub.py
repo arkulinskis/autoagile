@@ -10,6 +10,12 @@ What happens:
   opened, reopened or ready   the pull request's link lands on each card (free)
   merged into the main branch  a card in Review goes to Done, because a person merged it; one still in Doing goes to Review (Crew Pack)
   merged elsewhere, or closed  a line on the card's timeline
+For the work receipt and the same-files warning (free; cards.pulls):
+  pull request                 its size, state, branch and newest commit
+  push                         the names of the files its commits touched, on branches other than the main one
+  check_suite                  how the checks of the newest commit ended
+  pull_request_review          who approved or asked for changes (people only, not bots)
+A branch's files are remembered in app_settings "branches:<team id>" until its pull request arrives. File names only, never code.
 
 Agents get no new powers: a bot's merge never approves anything, and an agent's card isn't approved when the same account
 opened and merged the pull request (the owner can allow that for one-person crews). The secret lives in app_settings,
@@ -22,14 +28,17 @@ import re
 import secrets
 
 import anvil.server
+from anvil import tables
 from anvil.tables import app_tables
 
 from . import common as C
 from . import Model as M
 from . import Cards
 from . import Pack
+from . import Trust
 
 MAX_BODY = 3 * 1024 * 1024
+MAX_BRANCHES, MAX_FILES = 40, 300
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+((?:[A-Za-z][A-Za-z0-9]*-\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I)
 
 
@@ -150,12 +159,15 @@ def _merged(t, cfg, c, pr, repo, label, paid):
     if by.get("type") != "User":
         note("%s was merged by a bot (%s). A person still has to approve the card." % (label, who))
         return "%s: merged by a bot, still needs a person" % key
+    if (Trust.guard(c).get("attempt") or {"picked": 1}).get("picked") is None:
+        note("%s was merged by %s. This is one of two attempts, so a person still picks one in the comparison." % (label, who))
+        return "%s: one of two attempts, still needs a pick" % key
     if c["assignee_agent"] is not None and by.get("id") == author.get("id") and not cfg.get("self_merge"):
         note("%s was opened and merged by the same account (%s). It's an agent's card, so a person still has to approve it here." % (label, who))
         moved = c["status"] == "doing" and Cards.apply_move(c, "review", by="GitHub")
         return "%s: same account opened and merged, %s" % (key, "moved to Review" if moved else "still needs a person")
     if c["status"] == "review":
-        Cards.apply_move(c, "done", by="GitHub (%s merged %s)" % (who, label))
+        Cards.apply_move(c, "done", by="GitHub (%s merged %s)" % (who, label), reviewer={"name": who, "how": "github"})
         return "%s approved" % key
     if c["status"] == "doing":
         Cards.apply_move(c, "review", by="GitHub")
@@ -165,22 +177,151 @@ def _merged(t, cfg, c, pr, repo, label, paid):
     return "%s: merge noted" % key
 
 
+# ------------------------------------------------------------------------------------------- facts for the receipt
+def _num(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+
+
+def _repo(data):
+    r = data.get("repository") or {}
+    return C.text(r.get("full_name") or r.get("name"), 120)
+
+
+def _branches(t):
+    return C.get_setting("branches:" + t.get_id()) or {}
+
+
+def _put_branch(t, name, entry):
+    """Remember a branch's files; the 40 newest branches are kept."""
+    all_ = dict(_branches(t), **{name: dict(entry, at=C.iso(C.now()))})
+    keep = sorted(all_, key=lambda k: all_[k]["at"], reverse=True)[:MAX_BRANCHES]
+    C.set_setting("branches:" + t.get_id(), {k: all_[k] for k in keep})
+
+
+def _pull(c, repo, branch, n=None, make=False, **kw):
+    """Change the card's entry for this pull request (or branch). Values that are None are left as they were."""
+    rows = [dict(x) for x in c["pulls"] or []]
+    hit = [x for x in rows if x["repo"] == repo and ((n and x.get("n") == n) or (x["branch"] == branch and (not n or not x.get("n"))))]
+    if not hit:
+        if not make or len(rows) >= 10:
+            return False
+        hit = [{"repo": repo, "branch": branch, "state": "open"}]
+        rows += hit
+    for x in hit:
+        x.update({k: v for k, v in kw.items() if v is not None})
+        if n:
+            x["n"] = n
+    c["pulls"] = rows
+    return True
+
+
+def _on_branch(t, repo, branch):
+    """The crew's cards on a branch: those its name mentions, and those a pull request linked to it."""
+    known = _branches(t).get("%s#%s" % (repo, branch)) or {}
+    out = cards_in(t, {"head": {"ref": branch}})
+    for n in known.get("cards") or []:
+        c = app_tables.cards.get(team=t, number=n)
+        if c is not None and c not in out:
+            out.append(c)
+    return out
+
+
+def _pr_facts(t, c, pr, data, state):
+    repo, head = _repo(data), pr.get("head") or {}
+    branch = C.text(head.get("ref"), 200)
+    known = _branches(t).get("%s#%s" % (repo, branch)) or {}
+    _pull(c, repo, branch, n=_num(pr.get("number")), make=True, url=C.text(pr.get("html_url"), 400) or None, title=C.text(pr.get("title"), 200) or None,
+          sha=C.text(head.get("sha"), 64) or None, state=state, files_n=_num(pr.get("changed_files")), added=_num(pr.get("additions")), removed=_num(pr.get("deletions")),
+          files=known.get("files"), merged_by=C.text((pr.get("merged_by") or {}).get("login"), 40) or None)
+
+
+def _push(t, data):
+    ref, repo = str(data.get("ref") or ""), _repo(data)
+    branch = C.text(ref[len("refs/heads/"):], 200) if ref.startswith("refs/heads/") else ""
+    main = (data.get("repository") or {}).get("default_branch")
+    if not branch or branch == main or data.get("deleted"):
+        return "push", "Not a working branch, ignored."
+    name, files = "%s#%s" % (repo, branch), []
+    old = _branches(t).get(name) or {}
+    for x in data.get("commits") or []:
+        if not isinstance(x, dict) or x.get("distinct") is False or re.match(r"Merge (branch|pull request|remote)", str(x.get("message") or "")):
+            continue   # work that was already on another branch
+        for k in ("added", "modified", "removed"):
+            files += [C.text(f, 160) for f in x.get(k) or [] if isinstance(f, str)]
+    files = list(dict.fromkeys((old.get("files") or []) + files))[:MAX_FILES]
+    sha = C.text(data.get("after"), 64)
+    cards = _on_branch(t, repo, branch)
+    _put_branch(t, name, {"files": files, "cards": [c["number"] for c in cards]})
+    for c in cards:
+        if c["status"] not in ("done", "closed"):
+            _pull(c, repo, branch, make=True, files=files, sha=sha or None)
+    keys = ", ".join(M.card_key(c) for c in cards)
+    return "push to %s" % branch[:60], "%d file name%s noted for %s" % (len(files), "" if len(files) == 1 else "s", keys) if cards else "No %s card on this branch yet; its files are remembered." % t["key"]
+
+
+def _suite(t, data):
+    x = data.get("check_suite") or {}
+    branch, app = C.text(x.get("head_branch"), 200), C.text((x.get("app") or {}).get("name"), 60) or "Checks"
+    if data.get("action") != "completed" or not branch or not x.get("conclusion"):
+        return "checks", "Nothing to do."
+    done = []
+    for c in _on_branch(t, _repo(data), branch):
+        for p in c["pulls"] or []:
+            if p["repo"] == _repo(data) and p["branch"] == branch:
+                checks = dict(p.get("checks") or {}, **{app: {"result": C.text(x["conclusion"], 30), "sha": C.text(x.get("head_sha"), 64)}})
+                if _pull(c, p["repo"], branch, checks=checks):
+                    done.append(M.card_key(c))
+                break
+    return "checks %s" % C.text(x["conclusion"], 30), "Noted on %s" % ", ".join(done) if done else "No %s card on this branch." % t["key"]
+
+
+def _reviewed(t, data):
+    pr, r = data.get("pull_request") or {}, data.get("review") or {}
+    who, state, label = r.get("user") or {}, C.text(r.get("state"), 30).lower(), "PR #%s" % C.text(pr.get("number"), 10)
+    if who.get("type") != "User" or data.get("action") not in ("submitted", "dismissed") or (data["action"] == "submitted" and state not in ("approved", "changes_requested")):
+        return "%s review" % label, "Nothing to do."
+    cards, name = cards_in(t, pr), C.text(who.get("login"), 40)
+    for c in cards:
+        _pr_facts(t, c, pr, data, None)
+        for p in c["pulls"] or []:
+            if p.get("n") == pr.get("number") and p["repo"] == _repo(data):
+                reviews = {k: v for k, v in (p.get("reviews") or {}).items() if k != name}
+                if data["action"] == "submitted":
+                    reviews[name] = state
+                _pull(c, p["repo"], p["branch"], n=p["n"], reviews=reviews)
+                break
+    return "%s review" % label, "%s by %s, noted on %s" % (state.replace("_", " "), name, ", ".join(M.card_key(c) for c in cards)) if cards else "No %s card named." % t["key"]
+
+
 def handle(t, cfg, event, data):
     """Act on one verified delivery. Returns (short label, what happened)."""
     if event == "ping":
         return "ping", "GitHub says hello. The connection works."
+    if event == "push":
+        return _push(t, data)
+    if event == "check_suite":
+        return _suite(t, data)
+    if event == "pull_request_review":
+        return _reviewed(t, data)
     if event != "pull_request":
         return event, "Not a pull request, ignored."
     pr, action = data.get("pull_request") or {}, data.get("action")
     repo = data.get("repository") or {}
     label = "PR #%s" % C.text(pr.get("number"), 10)
-    if action not in ("opened", "reopened", "ready_for_review", "edited", "closed"):
+    if action not in ("opened", "reopened", "ready_for_review", "edited", "closed", "synchronize"):
         return "%s %s" % (label, C.text(action, 30)), "Nothing to do."
     cards = cards_in(t, pr)
     if not cards:
         return "%s %s" % (label, action), "No %s card named in the title, the branch or after \"closes\"." % t["key"]
     url, done, paid = C.text(pr.get("html_url"), 400), [], Pack.on(t)
+    head = "%s#%s" % (_repo(data), C.text((pr.get("head") or {}).get("ref"), 200))
+    _put_branch(t, head, {"files": (_branches(t).get(head) or {}).get("files") or [], "cards": [c["number"] for c in cards]})
     for c in cards:
+        if c["status"] not in ("done", "closed"):   # a finished receipt keeps what was true when a person approved it
+            _pr_facts(t, c, pr, data, "merged" if action == "closed" and pr.get("merged") else "closed" if action == "closed" else "open")
+        if action == "synchronize":
+            done.append("%s: new commits" % M.card_key(c))
+            continue
         fresh = _link(c, url, "%s %s" % (C.text(repo.get("name"), 40), label))
         if action != "closed":
             if fresh:
@@ -201,6 +342,19 @@ def _raw():
     if hasattr(b, "get_bytes"):
         return getattr(b, "get_bytes")()
     return b.encode("utf-8") if isinstance(b, str) else bytes(b)
+
+
+@tables.in_transaction
+def _deliver(team_id, did, event, data):
+    """Handle one delivery once, all or nothing. GitHub sends several at the same moment (a push, its checks, the pull request)."""
+    t = app_tables.teams.get_by_id(team_id)
+    cfg = config(t) or {}
+    if did and any(x.get("id") == did for x in cfg.get("deliveries") or []):
+        return "Already handled."
+    label, result = handle(t, cfg, event, data)
+    entry = {"id": did, "at": C.iso(C.now()), "what": label, "result": result[:400]}
+    _save(t, dict(cfg, deliveries=([entry] + (cfg.get("deliveries") or []))[:20]))
+    return result
 
 
 @anvil.server.http_endpoint("/github/:hook", methods=["POST"])
@@ -227,9 +381,7 @@ def github_hook(hook="", **kw):
     if not isinstance(data, dict):
         return reply(400, "The body isn't a JSON object.")
     did = C.text(headers.get("x-github-delivery"), 60)
-    if did and any(x.get("id") == did for x in cfg.get("deliveries") or []):
-        return reply(200, "Already handled.")
-    label, result = handle(t, cfg, C.text(headers.get("x-github-event"), 40), data)
-    entry = {"id": did, "at": C.iso(C.now()), "what": label, "result": result[:400]}
-    _save(t, dict(cfg, deliveries=([entry] + (cfg.get("deliveries") or []))[:20]))
-    return reply(200, result)
+    try:
+        return reply(200, _deliver(t.get_id(), did, C.text(headers.get("x-github-event"), 40), data))
+    except tables.TransactionConflict:
+        return reply(503, "Busy with other deliveries. Press Redeliver in GitHub.")

@@ -213,7 +213,7 @@ def gate_accuracy(done):
 @anvil.server.callable(require_user=True)
 def get_insights(team_id):
     t, me, role = M.access(team_id)
-    cards = list(app_tables.cards.search(team=t))
+    cards = [c for c in app_tables.cards.search(team=t) if c["status"] != "closed"]
     done = [c for c in cards if c["status"] == "done" and c["done_at"] is not None]
     recent = [c for c in done if (C.now() - c["done_at"]).days <= 90]
     cyc = [{"key": M.card_key(c), "title": c["title"], "days": round(cycle_days(c), 1), "points": c["points"],

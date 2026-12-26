@@ -4,6 +4,7 @@ import datetime as dt
 import re
 
 import anvil.server
+from anvil import tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -11,6 +12,8 @@ from . import Model as M
 from . import Gates
 from . import Metrics
 from . import Alerts
+from . import Receipts
+from . import Trust
 
 
 # ------------------------------------------------------------------------------------------- helpers
@@ -55,10 +58,10 @@ def sprint_brief(s):
             "cards": len(pts), "committed": s["committed"] or 0}
 
 
-def apply_move(c, status, user=None, agent=None, column=None, by=None):
+def apply_move(c, status, user=None, agent=None, column=None, by=None, reviewer=None, outcome=None):
     """Change a card's status (stage) and keep its timestamps right (started, review_at, done_at).
     column: a column id inside that stage (None = the stage's first column). by: who did it when it is neither a
-    member nor an agent (the GitHub webhook)."""
+    member nor an agent (the GitHub webhook). reviewer, outcome: for the work receipt (Receipts.moved) when a card leaves Review."""
     old, old_col = c["status"], c["column"]
     who = C.name_of(user) if user is not None else (agent["name"] if agent is not None else by or "Someone")
     if old == status:
@@ -84,6 +87,8 @@ def apply_move(c, status, user=None, agent=None, column=None, by=None):
     verb = "approved" if (status == "done" and old == "review") else "moved"
     M.log(c["team"], "move", "%s %s %s: %s -> %s" % (who, verb, M.card_key(c), M.STATUS_LABEL.get(old, old), M.STATUS_LABEL[status]),
           card=c, user=user, agent=agent)
+    if old == "review":
+        Receipts.moved(c, old, status, user=user, reviewer=reviewer, outcome=outcome)
     return True
 
 
@@ -271,11 +276,14 @@ def new_card(t, title, user=None, agent=None, **kw):
 
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def quick_add(team_id, text, sprint_id=None):
     t, me, role = M.access(team_id)
     f = parse_quick(t, me, text)
     if len(f["title"]) < 3:
         return C.fail("Give the card a title (3 characters or more).")
+    if f["agent"] is not None and any(Trust.norm_tag(x) in Trust.settings(t)["tags"] for x in f["labels"]):
+        return C.fail("That tag means people only, so %s can't have the card. Leave out one of the two." % f["agent"]["name"])
     if C.rate_limited("quick_add", 120, 3600):
         return C.fail("That's a lot of cards in one hour. Take a breather.")
     sprint = None
@@ -300,7 +308,30 @@ def get_card(team_id, key):
     events.sort(key=lambda e: e["created"], reverse=True)
     return C.ok(card=M.card_dict(c, full=True), events=[M.event_dict(e) for e in events[:80]], people=people(t, me),
                 epics=epics_list(t), sprints=[sprint_brief(s) for s in open_sprints(t)], gates=Gates.config(),
-                level=t["level"] or 1, crew={"id": t.get_id(), "key": t["key"], "name": t["name"]})
+                level=t["level"] or 1, crew={"id": t.get_id(), "key": t["key"], "name": t["name"], "demo": bool(t["is_demo"])},
+                limits=Trust.card_view(t, c), receipts=Receipts.for_card(c), attempt=_attempt(t, c), prepsto=_prepsto(c))
+
+
+def _attempt(t, c):
+    """This card's place in a comparison (Compare.py), or None."""
+    a = Trust.guard(c).get("attempt")
+    if not a:
+        return None
+    return {"side": a["side"], "other": "%s-%s" % (t["key"], a["other"]), "picked": "%s-%s" % (t["key"], a["picked"]) if a.get("picked") else None,
+            "won": a.get("picked") == c["number"], "by": a.get("picked_by"), "note": a.get("note") or ""}
+
+
+def _prepsto(c):
+    if not (c["source"] or "").startswith("prepsto:"):
+        return None
+    p = Trust.guard(c).get("prepsto") or {}
+    return {"closed": p.get("closed"), "by": p.get("by")}
+
+
+def _undecided(c):
+    """Why an attempt can't simply be approved: a person picks one of the two in the comparison."""
+    a = Trust.guard(c).get("attempt")
+    return "%s is one of two attempts at the same story. Open the comparison and pick one." % M.card_key(c) if a and not a.get("picked") else None
 
 
 @anvil.server.callable(require_user=True)
@@ -333,6 +364,9 @@ def update_card(card_id, fields):
             u, a = resolve_assignee(t, me, fields["assignee"])
         except ValueError as e:
             return C.fail(str(e))
+        why = Trust.human_reason(t, c) if a is not None else None
+        if why:
+            return C.fail("%s is for people only: %s. Agents can't have it." % (M.card_key(c), why))
         upd["assignee_user"], upd["assignee_agent"] = u, a
         notes.append("assigned it to %s" % (C.name_of(u) if u else a["name"] if a else "nobody"))
     if "epic_id" in fields:
@@ -376,6 +410,8 @@ def update_card(card_id, fields):
         c.update(**upd)
         for n in notes:
             M.log(t, "edit", "%s %s" % (C.name_of(me), n), card=c, user=me)
+        if "labels" in upd or "assignee_agent" in upd:
+            Trust.release_from_agent(t, c, me)
         if newly_blocked:
             Alerts.fire(t, "blocked", "blocked:%s:%s" % (c.get_id(), C.iso(C.now())[:13]),
                         "%s is blocked: %s (%s)" % (M.card_key(c), c["title"], upd["blocked_reason"] or "no reason given"), card=c)
@@ -383,6 +419,7 @@ def update_card(card_id, fields):
 
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def move_card(card_id, status, before_id=None):
     """status: a stage (backlog, ready, doing, review, done) or one of the crew's column ids."""
     c, t, me, role = M.card_access(card_id)
@@ -392,7 +429,12 @@ def move_card(card_id, status, before_id=None):
         if not col:
             return C.fail("Unknown column.")
         status, column = col[0]["stage"], col[0]["id"]
+    if status == "done" and _undecided(c):
+        return C.fail(_undecided(c))
+    was = c["status"]
     apply_move(c, status, user=me, column=column)
+    Trust.release_from_agent(t, c, me)
+    hits = Trust.collisions(t, c) if status == "doing" and was != "doing" else []
     if before_id is not False:
         set_rank(c, before_id)
     wip = dict(M.DEFAULT_WIP, **(t["wip"] or {}))
@@ -400,7 +442,7 @@ def move_card(card_id, status, before_id=None):
     lim = [x["wip"] for x in cols if x["id"] == column and x["wip"]]
     if lim:
         over = over or len([x for x in app_tables.cards.search(team=t, status=status) if M.column_of(x, cols) == column]) > lim[0]
-    return C.ok(card=M.card_dict(c), over_wip=over)
+    return C.ok(card=M.card_dict(c), over_wip=over, warning="Same files: %s." % Trust.collision_text(hits) if hits else None)
 
 
 @anvil.server.callable(require_user=True)
@@ -444,6 +486,8 @@ def delete_card(card_id):
         e.delete()
     for a in app_tables.alerts.search(card=c):
         a.delete()
+    for r in app_tables.receipts.search(card=c):
+        r.delete()
     for r in app_tables.requests.search(card=c):
         r["card"] = None
     c.delete()
@@ -514,6 +558,13 @@ def brief(c, api_base=None):
         lines += ["", "## Blocked", "", d["blocked_reason"] or "Blocked. Check with a human."]
     if d["links"]:
         lines += ["", "## Links", ""] + ["- [%s](%s)" % (x["label"], x["url"]) for x in d["links"]]
+    b = Trust.budget(t, c)
+    if b["cap"] is not None:
+        lines += ["", "## Budget", "", "%s for this card, %s reported so far. Report your total with `cost_usd` as you go. At the cap the board refuses new steps: "
+                  "hand in what you have or release the card." % (Trust.money(b["cap"]), Trust.money(b["spent"]))]
+    planned = Trust.guard(c).get("files") or []
+    if planned:
+        lines += ["", "## Planned files", ""] + ["- `%s`" % x for x in planned]
     dod = t["dod"] or []
     if dod:
         lines += ["", "## Definition of Done (crew rules)", ""] + ["- %s" % x for x in dod]
@@ -528,6 +579,8 @@ def brief(c, api_base=None):
               "- Log progress: `POST %s/agent/log` with `{\"key\": \"%s\", \"text\": \"...\"}`" % (base, d["key"]),
               "- Tick a criterion: `POST %s/agent/check` with `{\"key\": \"%s\", \"index\": 0, \"done\": true}`" % (base, d["key"]),
               "- Hand in for review: `POST %s/agent/submit` with `{\"key\": \"%s\", \"summary\": \"...\", \"tested\": \"how you tested it\", \"risk\": \"low|medium|high\", \"links\": [{\"label\": \"PR\", \"url\": \"https://...\"}]}`" % (base, d["key"]),
+              "- Say which files you plan to touch: `POST %s/agent/files` with `{\"key\": \"%s\", \"files\": [\"src/api/**\"]}`. You hear at once who else is in them." % (base, d["key"]),
+              "- For the work receipt, add to submit what you know: `\"files\": [\"path\"]`, `\"tests\": {\"command\": \"...\", \"passed\": 0, \"failed\": 0}`, `\"cost_usd\": 0.0`. Leave out what you don't know; never guess.",
               "- Agents never move cards to Done: a human approves in Review."]
     return "\n".join(lines) + "\n"
 
@@ -572,7 +625,7 @@ def packet(c):
             "by": M.person(sub["actor_user"], sub["actor_agent"]) if sub is not None else d["assignee"],
             "submitted": C.iso(sub["created"]) if sub is not None else C.iso(since),
             "wait": round(Metrics._hours(since, C.now()), 1) if since is not None else 0,
-            "facts": facts, "sent_back": len(fb), "last_feedback": fb[-1] if fb else None}
+            "receipt": Receipts.newest(c), "attempt": _attempt(c["team"], c), "facts": facts, "sent_back": len(fb), "last_feedback": fb[-1] if fb else None}
 
 
 REVIEWING_HOURS = 8   # "I'm on it" lets go by itself after this long
@@ -623,6 +676,7 @@ def get_review(team_id):
 
 
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def review_card(card_id, verdict, reason=""):
     """A human's verdict on a card in Review. verdict: 'approve' (-> Done; a note is optional) or 'send_back'
     (-> Doing; a reason of 10+ characters, which the agent reads in its brief under Review feedback)."""
@@ -631,6 +685,8 @@ def review_card(card_id, verdict, reason=""):
         return C.fail("%s isn't in Review any more (it's in %s). Reload the lane." % (M.card_key(c), M.STATUS_LABEL.get(c["status"], c["status"])))
     note = C.text(reason, 1500, multiline=True)
     if verdict == "approve":
+        if _undecided(c):
+            return C.fail(_undecided(c))
         apply_move(c, "done", user=me)
         if note:
             M.log(t, "comment", note, card=c, user=me)
@@ -639,7 +695,7 @@ def review_card(card_id, verdict, reason=""):
         return C.fail("Approve or send back.")
     if len(note) < 10:
         return C.fail("Say what to fix (10 characters or more). The agent reads it before it tries again.")
-    apply_move(c, "doing", user=me)
+    apply_move(c, "doing", user=me, outcome="sent_back")
     M.log(t, "review", "%s: %s" % (Metrics.SENT_BACK, note), card=c, user=me)
     who = c["assignee_agent"]["name"] if c["assignee_agent"] is not None else C.name_of(c["assignee_user"]) if c["assignee_user"] is not None else "the crew"
     return C.ok(card=M.card_dict(c), message="%s went back to %s with your notes." % (M.card_key(c), who))
