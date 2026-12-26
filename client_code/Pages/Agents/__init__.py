@@ -47,7 +47,9 @@ class Agents(AgentsTemplate):
         self.hist, self.hi = [], -1
         self.console_id = state.store_get("ag.console", None)
         self.agents_panel.add_event_handler("x-agent", self._agent_action)
-        state.set_control_attr(self.console_agent, "aria-label", "Drive which agent")
+        for box, label in ((self.mcp, "MCP setup"), (self.curl, "Example calls"), (self.snippet, "Instructions for your agent")):
+            for name, value in (("tabindex", "0"), ("role", "region"), ("aria-label", label)):   # long lines scroll: reachable by keyboard
+                state.set_attr(box, name, value)
         state.set_control_attr(self.cmd, "aria-label", "Console command")
         state.set_control_attr(self.cmd, "spellcheck", "false")
         state.set_control_attr(self.cmd, "autocomplete", "off")
@@ -79,6 +81,7 @@ class Agents(AgentsTemplate):
         if cur:
             self.console_agent.items = [(a["name"], a["id"]) for a in ag]
             self.console_agent.selected_value = self.console_id
+            state.set_control_attr(self.console_agent, "aria-label", "Drive which agent")
             self.prompt_label.text = "%s@%s $" % (cur[0]["name"].replace(" ", "").lower(), key.lower())
             self.cmd.placeholder = "next · claim %s-12 · log %s-12 text · submit %s-12 summary" % (key, key, key)
         w = d["work"]

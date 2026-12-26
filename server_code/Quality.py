@@ -52,7 +52,7 @@ def suggest(card):
     for i, s in enumerate(re.split(r"(?<=[.!?])\s+|\n+", (card.get("body") or "")[:6000])):
         s = re.sub(r"^[\s#>*\-\d.)]*(?=\S)", "", s).strip() if not re.match(r"^\d+ \w", s.strip()) else s.strip()
         n = len(_words(s))
-        if s.endswith("?") or not 4 <= n <= 32 or covered(s):
+        if s.endswith("?") or re.match(r"as an? .+ i want", s.lower()) or not 4 <= n <= 32 or covered(s):   # the wish itself is no test
             continue
         score = 1 + (3 if re.search(r"\d", s) else 0) + (2 if SIGNAL.search(s) else 0) - i * 0.01
         if score > top:

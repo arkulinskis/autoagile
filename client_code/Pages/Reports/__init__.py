@@ -51,8 +51,6 @@ class Reports(ReportsTemplate):
         self.demo_note.visible = bool(self.crew.get("demo"))
         for name, link in zip(names, [self.t_burnup, self.t_forecast, self.t_flow, self.t_cycle, self.t_epics, self.t_mix]):
             link.classes["on"] = name == self.tab
-        for box, label in ((self.scope_box, "Scope"), (self.fscope_box, "Cards to finish"), (self.custom_box, "Number of cards")):
-            state.set_control_attr(box, "aria-label", label)
         self.date_box.min_date = datetime.date.today() + datetime.timedelta(days=7)
         self._controls()
         aa.AA.onResize(self._redraw_js)
@@ -60,6 +58,8 @@ class Reports(ReportsTemplate):
     @handle("", "show")
     def form_show(self, **event_args):
         self._shown = True
+        for box, label in ((self.scope_box, "Scope"), (self.fscope_box, "Cards to finish"), (self.custom_box, "Number of cards")):
+            state.set_control_attr(box, "aria-label", label)   # here, not in __init__: Anvil builds the <select> late
         self._draw()
 
     @handle("", "hide")

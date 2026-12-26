@@ -14,7 +14,7 @@
   --c-surface-2: #EEF5F4;
   --c-ink: #102A2A;
   --c-muted: #46605F;
-  --c-faint: #5F7877;
+  --c-faint: #587170;
   --c-line: #DCE8E6;
   --c-edge: #C5D8D5;        /* stronger hairline (cards, inputs on hover) */
   --c-brand: #0F766E;       /* teal: actions, links, focus, selection */
@@ -2060,7 +2060,7 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 .wr-field input, .wr-field select { width: auto; flex: 1 1 150px; min-width: 0; } .wr-field .anvil-role-btn-sm { margin: 0; flex: none; }
 .wr-part { padding-bottom: 14px; } .wr-part h3, .anvil-role-wr-h3 { font: 700 1rem/1.3 var(--font-display); margin: 0 0 6px; } .wr-part .anvil-role-btn-sm { margin-top: 6px; }
 .wr-two select { margin-bottom: 8px; } .anvil-role-wr-over { color: var(--c-bad); }
-.wr-rules { margin: 8px 0 12px; } .wr-gap { margin-top: 38px; }
+.wr-rules { margin: 8px 0 12px; } .wr-gap, .fl-two h2.wr-gap { margin-top: 40px; }
 .wr-go { padding: 11px 0; } .ui .wr-go a { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-weight: 600; min-height: 24px; } .wr-go .anvil-role-fl-facts { margin-top: 2px; overflow-wrap: anywhere; }
 .wr-go.bad .anvil-role-fl-facts { color: var(--c-bad); } .wr-go.warn .anvil-role-fl-facts { color: var(--c-warn); }
 .rp-split { margin: 22px 0; max-width: 760px; } .rp-split .anvil-role-st-sub { text-transform: none; font: 600 .98rem/1.4 var(--font-body); color: var(--c-ink); letter-spacing: 0; } .rp-split .anvil-role-fl-facts { margin-top: 10px; }

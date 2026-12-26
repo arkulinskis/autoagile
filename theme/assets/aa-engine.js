@@ -379,7 +379,7 @@
     f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(o.yTicks || 5).tickSize(-f.iw).tickFormat(''));
     f.g.append('g').attr('transform', 'translate(0,' + f.ih + ')').attr('class', 'xaxis')
       .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(f.iw / 90))).tickFormat(o.xFmt || d3.utcFormat('%b %d')).tickSizeOuter(0));
-    f.g.append('g').call(d3.axisLeft(y).ticks(o.yTicks || 5).tickFormat(o.yFmt || d3.format('~s')).tickSizeOuter(0));
+    f.g.append('g').call(d3.axisLeft(y).ticks(o.yTicks || 5).tickFormat(o.yFmt || numFmt(d3)).tickSizeOuter(0));
   }
   function legend(items) {
     return items.length < 2 ? '' : '<div class="aa-legend">' + items.map(function (s) {
@@ -478,6 +478,8 @@
     };
   }
 
+  /* axis numbers: 1.5k for thousands, 0.5 (not 500m) for halves */
+  function numFmt(d3) { var big = d3.format('~s'); return function (v) { return Math.abs(v) < 1000 ? String(+v.toFixed(2)) : big(v); }; }
   /* ---------------------------------------------------------------- Monte Carlo */
   /* A forecast needs this much of the past; with less, the page says "too little data" instead of a number. */
   var MIN_WEEKS = 4, MIN_DONE = 8;
@@ -601,7 +603,7 @@
     f.svg.append('defs').append('clipPath').attr('id', clipId).append('rect').attr('width', f.iw).attr('height', f.ih).attr('transform', 'translate(' + f.m.l + ',' + f.m.t + ')');
     f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.iw).tickFormat(''));
     var xAxis = f.g.append('g').attr('transform', 'translate(0,' + f.ih + ')');
-    f.g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSizeOuter(0));
+    f.g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(numFmt(d3)).tickSizeOuter(0));
     var layer = f.svg.append('g').attr('clip-path', 'url(#' + clipId + ')').append('g').attr('transform', 'translate(' + f.m.l + ',' + f.m.t + ')');
     var area = d3.area().x(function (p) { return x(p.data.t); }).y0(function (p) { return y(p[0]); }).y1(function (p) { return y(p[1]); }).curve(d3.curveMonotoneX);
     var paths = layer.selectAll('path').data(stack).join('path').style('fill', function (s) { return STAGES[keys.indexOf(s.key)][2]; })
@@ -766,7 +768,7 @@
     f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.iw).tickFormat(''));
     var every = Math.ceil(data.length / Math.max(2, Math.floor(f.iw / 70)));
     f.g.append('g').attr('transform', 'translate(0,' + f.ih + ')').call(d3.axisBottom(x).tickValues(x.domain().filter(function (v, i) { return i % every === 0; })).tickFormat(function (v) { return fmtS(v); }).tickSizeOuter(0));
-    f.g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSizeOuter(0));
+    f.g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(numFmt(d3)).tickSizeOuter(0));
     f.g.selectAll('g.layer').data(stack).join('g').attr('class', 'layer').style('fill', function (s, i) { return series[i][2]; })
       .selectAll('rect').data(function (s) { return s; }).join('rect')
       .attr('x', function (p) { return x(p.data.t); }).attr('width', x.bandwidth()).attr('y', function (p) { return y(p[1]); })

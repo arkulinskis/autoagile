@@ -42,8 +42,6 @@ class Card(CardTemplate):
         state.set_control_attr(self.f_reason, "aria-label", "Blocked by what?")
         state.set_control_attr(self.budget_box, "aria-label", "Budget for this card in US dollars")
         state.set_control_attr(self.files_box, "aria-label", "Planned files, one per line")
-        for box, label in ((self.two_a, "First agent"), (self.two_b, "Second agent")):
-            state.set_control_attr(box, "aria-label", label)
         self.editing = False
         self._load()
 
@@ -206,6 +204,7 @@ class Card(CardTemplate):
             for i, box in enumerate((self.two_a, self.two_b)):
                 box.items = [(p["name"], p["id"]) for p in agents]
                 box.selected_value = agents[i]["id"]
+                state.set_control_attr(box, "aria-label", ("First agent", "Second agent")[i])   # after items: Anvil builds the <select> late
 
     def _guard(self, fields, said):
         r = state.call("set_card_guard", self.st["card"]["id"], fields)
