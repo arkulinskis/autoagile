@@ -57,7 +57,7 @@ class Compare(CompareTemplate):
         r = state.call("pick_attempt", side["id"], self.note.text or "")
         if r:
             state.toast(r["message"], "ok")
-            self._load()
+        self._load()   # also after a refusal: somebody else may have picked first
 
     @handle("cancel", "click")
     def cancel_click(self, **event_args):

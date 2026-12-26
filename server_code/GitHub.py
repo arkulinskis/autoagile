@@ -351,6 +351,7 @@ def _deliver(team_id, did, event, data):
     cfg = config(t) or {}
     if did and any(x.get("id") == did for x in cfg.get("deliveries") or []):
         return "Already handled."
+    Trust.lock(t)   # one delivery can touch several cards, and GitHub doesn't send a failed one again
     label, result = handle(t, cfg, event, data)
     entry = {"id": did, "at": C.iso(C.now()), "what": label, "result": result[:400]}
     _save(t, dict(cfg, deliveries=([entry] + (cfg.get("deliveries") or []))[:20]))

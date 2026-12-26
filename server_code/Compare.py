@@ -44,6 +44,7 @@ def pair(t, c):
 @tables.in_transaction
 def start_compare(card_id, agent_a, agent_b):
     c, t, me, role = M.card_access(card_id)
+    Trust.lock(t)
     if not Pack.on(t):
         return Pack.locked(FEATURE)
     if c["status"] not in ("backlog", "ready"):
@@ -93,6 +94,7 @@ def _close(t, c, me, text):
 def pick_attempt(card_id, note=""):
     """card_id: the attempt to keep. It must be handed in; the other one may still be running."""
     c, t, me, role = M.card_access(card_id)
+    Trust.lock(t)   # two people picking different attempts would write the two cards in opposite order: a deadlock
     a = undecided(c)
     if a is None:
         return C.fail("%s isn't waiting for a pick any more. Reload the page." % M.card_key(c))
@@ -127,6 +129,7 @@ def pick_attempt(card_id, note=""):
 def cancel_compare(card_id):
     """Call it off: attempt A goes on as a normal card, attempt B is closed."""
     c, t, me, role = M.card_access(card_id)
+    Trust.lock(t)
     if undecided(c) is None:
         return C.fail("There is no open comparison on this card.")
     left, right = pair(t, c)

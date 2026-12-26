@@ -53,13 +53,9 @@ def put(c, **kw):
 
 
 def lock(t):
-    """Claims and file plans of one crew go one at a time: all of them write this row, so two at the same moment can't miss each other."""
-    key = "claims:" + t.get_id()
-    rows = list(app_tables.app_settings.search(key=key))
-    if rows:
-        rows[0]["value"] = (rows[0]["value"] or 0) + 1
-    else:
-        app_tables.app_settings.add_row(key=key, value=1)
+    """Changes that read or write several cards of one crew go one at a time: all of them write this row first, so two at the same
+    moment can't miss each other and can't lock the same cards in opposite order."""
+    t["next_number"] = t["next_number"] or 1   # the crew's own row: it always exists. A row made on first use let the first two pass each other.
 
 
 # ------------------------------------------------------------------------------------------- human-only
@@ -256,6 +252,7 @@ def save_trust(team_id, fields):
     t, me, role = M.access(team_id)
     if not isinstance(fields, dict):
         return C.fail("Nothing to save.")
+    lock(t)
     st, notes = settings(t), []
     if "quality" in fields:
         st["quality"] = bool(fields["quality"])
