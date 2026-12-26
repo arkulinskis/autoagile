@@ -30,7 +30,7 @@ class Landing(LandingTemplate):
         self.band_guest.visible = not me
         self.band_member.visible = bool(me)
         self.pipe.example()
-        self.receipt_panel.items = RECEIPT
+        self.receipt_panel.items = state.grouped(RECEIPT)
         self.price_box.visible = False   # shown once a price exists (form_show asks)
         self.gates.answers = {"scope": 1, "clarity": 0, "novelty": 1, "deps": 0, "risk": 1}
         self.dom_nodes["yt_cover"].addEventListener("click", self._play)

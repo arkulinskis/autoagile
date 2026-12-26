@@ -22,7 +22,7 @@ class ReceiptCard(ReceiptCardTemplate):
         self.who.text = "%s handed in %s" % (r["agent"], state.ago(r["created"]))
         self.outcome.text = r["outcome_text"]
         self.outcome.role = ["wr-out", "wr-" + r["outcome"]]
-        self.lines_panel.items = r["lines"]
+        self.lines_panel.items = state.grouped(r["lines"])
         files = r["files"]
         self.files_box.visible = bool(files)
         self.files_sum.text = "File list (%d)" % len(files)

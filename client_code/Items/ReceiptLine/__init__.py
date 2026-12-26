@@ -11,6 +11,7 @@ class ReceiptLine(ReceiptLineTemplate):
     def __init__(self, **properties):
         super().__init__(**properties)
         x = self.item
+        self.classes["again"] = bool(x.get("again"))   # the label stays for screen readers
         self.classes["none"] = x["source"] == "none"
         self.source.visible = x["source"] in SOURCE
         self.source.text = SOURCE.get(x["source"], "")

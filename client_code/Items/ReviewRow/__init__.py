@@ -52,7 +52,7 @@ class ReviewRow(ReviewRowTemplate):
         self.links_panel.visible = bool(links)
         rec = p.get("receipt")
         self.receipt_box.visible = bool(rec)
-        self.receipt_panel.items = [x for x in rec["lines"] if x["id"] != "review" or x["source"] != "none"] if rec else []
+        self.receipt_panel.items = state.grouped([x for x in rec["lines"] if x["id"] != "review" or x["source"] != "none"]) if rec else []
         two = p.get("attempt")
         open_pair = bool(two and not two["picked"])
         self.approve.visible, self.two_link.visible = not open_pair, open_pair

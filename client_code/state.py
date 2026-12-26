@@ -182,6 +182,11 @@ def set_control_attr(component, name, value):
         el.setAttribute(name, str(value))
 
 
+def grouped(lines):
+    """Receipt lines with their label once: the second source for the same thing sits right under the first (again=True)."""
+    return [dict(x, again=i > 0 and x["label"] == lines[i - 1]["label"]) for i, x in enumerate(lines)]
+
+
 def heading(component, level=1):
     """Make a Label a real heading for screen readers (an Anvil Label renders as a <div>)."""
     set_attr(component, "role", "heading")

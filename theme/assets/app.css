@@ -2082,3 +2082,6 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 @media (max-width: 720px) { .wr-line { grid-template-columns: minmax(0, 1fr); } .anvil-role-cp-sides > div { grid-template-columns: minmax(0, 1fr); } .cp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cp-row .anvil-role-cp-label { grid-column: 1 / -1; } .cp-hd > span:first-child { display: none; } .mo-row .ui-btn { width: 100%; justify-content: center; } }
 /* phones: the receipt comes before the Approve button */
 @media (max-width: 960px) { .cd-main { display: contents; } .cd-grid .wr-first { order: -2; } }
+/* the second source for the same thing: label hidden from view, kept for screen readers */
+.wr-line.again { margin-top: -8px; padding-top: 0; position: relative; } .wr-line.again .anvil-role-wr-label { opacity: 0; }
+@media (max-width: 720px) { .wr-line.again .anvil-role-wr-label { position: absolute; width: 1px; height: 1px; overflow: hidden; } }

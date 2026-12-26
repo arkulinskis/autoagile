@@ -14,5 +14,5 @@ class HandIn(HandInTemplate):
         self.title.text = h["title"]
         state.set_attr(self.link, "href", "#card/" + h["key"])
         self.who.text = "%s, %s. %s." % (h["agent"], state.date_time(h["when"]), h["outcome"])
-        self.facts_panel.items = h["facts"]
+        self.facts_panel.items = state.grouped(h["facts"])
         self.none.visible = not h["facts"]
