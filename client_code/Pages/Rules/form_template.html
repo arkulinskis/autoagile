@@ -14,6 +14,11 @@
           <anvil-component type="RepeatingPanel" name="lanes_panel" prop:item_template="AutoAgile.Items.LaneCheck" prop:role='["wr-checks"]'></anvil-component>
           <p class="small muted" anvil:name="human_empty">No card is for people only right now. Add the tag under Labels on a card.</p>
           <anvil-component type="RepeatingPanel" name="human_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+          <h2 class="wr-gap">Usual budget per card</h2>
+          <p class="muted flat-top">At the cap the server refuses the agent's next step and tells it to hand in or let go. A card can have its own budget. People are never blocked.</p>
+          <div class="wr-field"><anvil-component type="TextBox" name="budget_box" prop:placeholder="US dollars, empty for no cap"></anvil-component><anvil-component type="Button" name="budget_save" prop:text="Save budget" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+          <p class="small muted">Costs are what the agents report. AutoAgile can't measure them, and it can't switch off an agent that keeps running on your machine.</p>
+          <anvil-component type="RepeatingPanel" name="over_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
         </section>
         <section>
           <h2>Story quality gate</h2>
@@ -21,18 +26,7 @@
           <div class="wr-rules"><anvil-component type="RepeatingPanel" name="rules_panel" prop:item_template="AutoAgile.Items.StatusLine"></anvil-component></div>
           <p class="small muted">Plain rules, no AI. A person can let one card through with a reason, on the card.</p>
           <anvil-component type="Label" name="vague_text" prop:role='["pl-text"]'></anvil-component><anvil-component type="RepeatingPanel" name="vague_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
-        </section>
-      </div>
-      <div class="fl-two wr-gap">
-        <section>
-          <h2>Usual budget per card</h2>
-          <p class="muted flat-top">At the cap the server refuses the agent's next step and tells it to hand in or let go. A card can have its own budget. People are never blocked.</p>
-          <div class="wr-field"><anvil-component type="TextBox" name="budget_box" prop:placeholder="US dollars, empty for no cap"></anvil-component><anvil-component type="Button" name="budget_save" prop:text="Save budget" prop:role='["btn", "btn-sm"]'></anvil-component></div>
-          <p class="small muted">Costs are what the agents report. AutoAgile can't measure them, and it can't switch off an agent that keeps running on your machine.</p>
-          <anvil-component type="RepeatingPanel" name="over_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
-        </section>
-        <section>
-          <h2>In the same files right now</h2>
+          <h2 class="wr-gap">In the same files right now</h2>
           <p class="small muted flat-top" anvil:name="meet_empty">Nobody, as far as we know. Agents say which files they plan to touch when they claim, people can add theirs on the card, and GitHub adds the files of pushed branches.</p>
           <anvil-component type="RepeatingPanel" name="meet_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
         </section>

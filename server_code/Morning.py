@@ -84,7 +84,7 @@ def decisions(t, cards):
         if c["blocked"] and c["status"] in ("ready", "doing", "review"):
             add(4.5, "Unblock", "%s is blocked" % key, "%s. %s" % (c["title"], c["blocked_reason"] or "No reason given."), "card/" + key, "Open the card")
     for h in Trust.all_collisions(t, cards)[:5]:
-        add(2.5, "Same files", "%s and %s meet" % (h["a"]["key"], h["b"]["key"]), "%s and %s both touch %s." % (h["a"]["who"], h["b"]["who"], ", ".join(h["files"][:3])),
+        add(2.5, "Same files", "%s and %s meet" % (h["a"]["key"], h["b"]["key"]), "%s %s." % ("Both are %s's and touch" % h["a"]["who"] if h["a"]["who"] == h["b"]["who"] else "%s and %s both touch" % (h["a"]["who"], h["b"]["who"]), ", ".join(h["files"][:3])),
             "card/" + h["a"]["key"], "Decide who goes first")
     out.sort(key=lambda x: x["rank"])
     return [{k: v for k, v in x.items() if k != "rank"} for x in out]

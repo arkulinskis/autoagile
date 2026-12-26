@@ -15,7 +15,13 @@
     const tick = $('.au-card input[type=checkbox]'); if (tick && !tick.checked) tick.click();
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash.indexOf('#deck') === 0 && window.UI_READY, 'the deck', 60000);
-    window.SEED = {};
+    async function first(page, sel) {   // open a member page and take the address of the first link that fits
+      window.UI_READY = false; location.hash = page;
+      return (await until(() => window.UI_READY && $(sel), page + ' ' + sel)).getAttribute('href');
+    }
+    const compare = await first('#compare', '.wr-go a[href^="#compare/"]');
+    const rec = await first('#agents', '.ag-card a[href^="#card/"], a[href^="#card/"]');
+    window.SEED = { compare: compare, story: rec, attempt: compare.replace('#compare/', '#card/') };
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

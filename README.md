@@ -105,16 +105,37 @@ never approve; an agent's card isn't approved when one account opened and merged
 **Ship log** (`#shiplog`; public page `#shipped/<code>`, RSS `<app>/_/api/shiplog/<code>`; ShipLog.py): a weekly draft from
 finished cards. Copying it is free, the public page is in the Crew Pack. Only the published text is public.
 
+**Work receipts** (table `receipts`; Receipts.py, on `#card`, `#review`, `#morning`, `#demo`): every hand-in leaves one: files, tests, cost,
+pull request, reviewer. Each line has a source: "reported by the agent" (fields of `submit` and `log`), "confirmed by GitHub" (webhook)
+or the board. Nothing is guessed: missing stays "not reported". Agents can't name a reviewer or change a receipt after approval.
+
+**What agents may do** (`#rules`; Trust.py, Quality.py, Paths.py): work only people touch (tags and lanes, 403 on every agent route),
+the story quality gate (five plain rules, on for new crews, off for older ones; a person can let one card through with a reason), a
+usual budget per card (409 for the agent at the cap, people never blocked; costs are what agents report, a running agent can't be
+switched off from here) and the same-files warning (planned files as paths or patterns, plus files GitHub saw; a warning, no lock).
+
+**While you were away** (`#morning`; Morning.py): since your last visit, last night or a week, in the browser's time zone: up to three
+decisions first, then hand-ins, finished cards, stuck work and reported cost. No emails.
+
+**Two attempts** (`#compare`, `#compare/<card>`; Compare.py, Crew Pack): one story to two agents, receipts side by side, a person picks.
+The other card is closed as Not picked (status `closed`), left out of throughput and named under Reports > Work mix.
+
+**Prepsto bridge** (`#prepsto`; Bridge.py, Crew Pack): the owner's own Prepsto API key (server only; pages get the last four characters).
+A person turns feedback into a card, and confirms closing it once the card is Done. The setting `prepsto_base` is for tests.
+
+**Public demo** (`#demo`; PublicDemo.py): the made-up crew Nova FM, read-only, without an account. A copy taken when the example data
+loads (setting `demo_public`), so sandbox typing never shows there.
+
 **Crew Pack** ($49 once per crew; Pack.py, lifetime_config.py): merges approve cards, the public ship log, 60 days of
-pipeline. Without the App Secret `stripe_secret_key` everything is free. Demo crews always have it.
+pipeline, two attempts side by side, the Prepsto bridge. Without the App Secret `stripe_secret_key` everything is free. Demo crews always have it.
 
 **Agent HTTP API** (`<app>/_/api/agent/<op>`, `Authorization: Bearer aa_…` or `?token=`): `whoami`, `next`, `cards`,
-`card`, `claim`, `log`, `check`, `submit`, `release`, `propose`, plus `manifest` (no token). Agents respect their own WIP
+`card`, `claim`, `files`, `log`, `check`, `submit`, `release`, `propose`, plus `manifest` (no token). Agents respect their own WIP
 limit and the crew's Doing limit (409), paused agents get 423, bad tokens 401. Agents never move cards to Done.
 
 **Reports** (`#reports/<tab>`, drawn with d3 v7.9.0, self-hosted in `assets/`): **burn-up** (crew, a sprint or an epic;
 cards or points; a forecast cone from the 15th/50th/85th percentile weeks), **forecast** (Monte Carlo, 5,000 runs of the
-real weekly throughput: "when will these N cards be done?" with 50/85/95% dates, and "how many by this date?"), **flow**
+real weekly throughput: "when will these N cards be done?" and "how many by this date?", as a range that 7 of 10 replays land in; people and agents apart; a check of the same method against the last 4 weeks; "too little data" under 8 finished cards or 4 weeks), **flow**
 (cumulative flow by stage with a brush strip to zoom, Little's law read-out), **cycle time** (control chart, humans vs
 agents, 50th/85th lines, rolling average, Shift+scroll zoom, click a dot to open the card), **epic map** (treemap: cards
 sized by points, coloured by stage), **work mix** (finished per week by type or by humans/agents). Range 4/12/26 weeks or

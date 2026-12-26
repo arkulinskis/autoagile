@@ -43,7 +43,7 @@ class Rules(RulesTemplate):
         self.over_panel.items = [dict(_row(x, "%s reported, budget %s" % ("$%.2f" % x["spent"], "$%.2f" % x["cap"])), cls="bad") for x in d["over"]]
         self.over_panel.visible = bool(d["over"])
         self.meet_panel.items = [{"key": h["a"]["key"], "text": "and %s" % h["b"]["key"], "cls": "warn",
-                                  "sub": "%s and %s both touch %s (%s)" % (h["a"]["who"], h["b"]["who"], ", ".join(h["files"]), "seen in a push" if h["by"] == "pushed" else "planned")}
+                                  "sub": "%s %s (%s)" % ("Both are %s's and touch" % h["a"]["who"] if h["a"]["who"] == h["b"]["who"] else "%s and %s both touch" % (h["a"]["who"], h["b"]["who"]), ", ".join(h["files"]), "seen in a push" if h["by"] == "pushed" else "planned")}
                                  for h in d["collisions"]]
         self.meet_empty.visible = not d["collisions"]
 

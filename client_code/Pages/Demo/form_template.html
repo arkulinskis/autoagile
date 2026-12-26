@@ -10,7 +10,7 @@
         </div>
         <p class="dm-note"><b>Made-up example.</b> Nova FM, its people, its agents and every number here are invented to show how AutoAgile works. You can look around but not change anything. Sign in to try the same crew as a sandbox.</p>
         <anvil-component type="AutoAgile.Components.Pipeline" name="pipe"></anvil-component>
-        <anvil-component type="Label" name="say" prop:role='["pl-text", "dm-say"]'></anvil-component>
+        <div class="dm-say"><anvil-component type="Label" name="say" prop:role='["pl-text"]'></anvil-component></div>
         <section class="mo-first"><h2>What this crew has to decide today</h2><anvil-component type="RepeatingPanel" name="todo_panel" prop:item_template="AutoAgile.Items.DecisionRow" prop:role='["mo-rows"]'></anvil-component></section>
         <section class="dm-sec"><h2>Work receipts</h2><p class="muted flat-top">Every line says who claims it: the agent, or GitHub. What nobody reported stays "not reported".</p><anvil-component type="RepeatingPanel" name="receipts_panel" prop:item_template="AutoAgile.Items.ReceiptCard" prop:role='["dm-receipts"]'></anvil-component></section>
         <section class="dm-sec" anvil:name="compare_box"><h2>Same story, two agents</h2><anvil-component type="Label" name="pair_title" prop:role='["pl-text"]'></anvil-component>
