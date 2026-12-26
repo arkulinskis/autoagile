@@ -20,7 +20,7 @@
   AA.esc = esc;
   AA.toast = AA.toast || function () {};
   AA.go = AA.go || function (name, arg) { location.hash = '#' + name + (arg ? '/' + encodeURIComponent(arg) : ''); };
-  AA.STATUS = { backlog: 'Backlog', ready: 'Ready', doing: 'Doing', review: 'Review', done: 'Done' };
+  AA.STATUS = { backlog: 'Backlog', ready: 'Ready', doing: 'Doing', review: 'Review', done: 'Done', closed: 'Not picked' };
   function fmtDate(iso, opts) {
     if (!iso) return '';
     var d = new Date(iso);
@@ -479,14 +479,44 @@
   }
 
   /* ---------------------------------------------------------------- Monte Carlo */
+  /* A forecast needs this much of the past; with less, the page says "too little data" instead of a number. */
+  var MIN_WEEKS = 4, MIN_DONE = 8;
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function enough(samples) { return samples.length >= MIN_WEEKS && sum(samples) >= MIN_DONE; }
+  function tooLittle(samples) {
+    return 'too little data: ' + sum(samples) + ' finished in ' + samples.length + ' weeks, a forecast starts at ' + MIN_DONE + ' cards over ' + MIN_WEEKS + ' weeks';
+  }
+  function paceWeeks(cards, nowMs) { return weekly(cards, nowMs, 12).map(function (w) { return w.cards; }); }
+  /* [low, high] cards in the next wks weeks: 7 of 10 replays land inside (15% below, 15% above). */
+  function paceRange(d3, samples, wks, seed) {
+    var r = rng(seed), out = [];
+    for (var i = 0; i < 3000; i++) { var got = 0; for (var k = 0; k < wks; k++) got += samples[Math.floor(r() * samples.length)]; out.push(got); }
+    out.sort(d3.ascending);
+    return [pct(out, 0.15), pct(out, 0.85)];
+  }
+  function splitPace(d3, d, wks) {
+    return [['People', d.cards.filter(function (c) { return !c.a; })], ['Agents', d.cards.filter(function (c) { return c.a; })], ['Together', d.cards]].map(function (g) {
+      var s = paceWeeks(g[1], d.nowMs), ok = enough(s), x = ok ? paceRange(d3, s, wks, d.crew.key + g[0] + wks) : null;
+      return { text: g[0], sub: ok ? (x[0] === x[1] ? x[0] : x[0] + ' to ' + x[1]) + ' cards' : tooLittle(s) };
+    });
+  }
+  /* What the same method would have said four weeks ago, against what happened. */
+  function backTest(d3, d) {
+    var then = d.nowMs - 4 * WEEK, s = paceWeeks(d.cards, then);
+    if (!enough(s)) return '';
+    var x = paceRange(d3, s, 4, d.crew.key + 'then'), got = d.cards.filter(function (c) { return c.dM && c.dM > then && c.dM <= d.nowMs; }).length;
+    return 'Checked against your own past: four weeks ago this would have said ' + x[0] + ' to ' + x[1] + ' cards. You finished ' + got + (got < x[0] ? ', fewer than the range.' : got > x[1] ? ', more than the range.' : ', inside the range.');
+  }
   function forecast(d3, el, d, st) {
-    var samples = weekly(d.cards, d.nowMs, 12).map(function (w) { return w.cards; });
+    var samples = paceWeeks(d.cards, d.nowMs);
     var open = function (cs) { return cs.filter(function (c) { return c.s !== 'done'; }).length; };
     var n = st.fscope === 'custom' ? Math.max(1, +st.custom || 10) : open(scopeCards(d, st.fscope));
-    if (samples.length < 3 || !samples.some(function (s) { return s > 0; })) {
-      el.innerHTML = '<div class="rp-err muted">Monte Carlo needs at least three weeks with finished cards. Keep pulling cards to Done.</div>';
+    if (!enough(samples)) {
+      el.innerHTML = '<div class="rp-err muted">Too little data for a forecast. It starts at ' + MIN_DONE + ' finished cards over at least ' + MIN_WEEKS + ' weeks; this crew has ' + sum(samples) + ' in ' + samples.length + '. Keep pulling cards to Done.</div>';
       return { kpis: [], note: '', table: [['Week', 'Cards'], []] };
     }
+    var ahead = st.mode === 'howmany' ? Math.max(1, Math.round((Date.parse(st.date) - d.nowMs) / WEEK)) : 4;
+    var extra = { split: splitPace(d3, d, ahead), splitHead: st.mode === 'howmany' ? 'By ' + fmt(Date.parse(st.date)) + ', at the pace of the last 12 weeks' : 'The next 4 weeks, at the pace of the last 12', check: backTest(d3, d) };
     var r = rng(d.crew.key + st.fscope + n + st.mode + st.date), RUNS = 5000, out = [];
     var target = st.mode === 'howmany' ? Date.parse(st.date) : null, wks = target ? Math.max(1, Math.round((target - d.nowMs) / WEEK)) : 0;
     for (var i = 0; i < RUNS; i++) {
@@ -530,16 +560,16 @@
     });
     f.svg.attr('aria-label', 'Monte Carlo forecast histogram');
     if (st.mode === 'howmany') {
-      return { kpis: [[q15, '85% sure: at least', 'cyan'], [p50, 'coin flip: at least', 'pink'], [q05, '95% sure: at least'], [wks + '<small>wk</small>', 'until ' + (fmtS(target)), 'amber']],
+      return { split: extra.split, splitHead: extra.splitHead, check: extra.check, kpis: [[q15, '85% sure: at least', 'cyan'], [p50, 'coin flip: at least', 'pink'], [q05, '95% sure: at least'], [wks + '<small>wk</small>', 'until ' + (fmtS(target)), 'amber']],
         legend: [{ name: 'At least the 85% number', color: 'var(--ch-1)' }, { name: 'Less likely', color: 'var(--ch-3)' }],
-        note: 'By ' + fmt(target) + ' you will very likely (85%) finish at least ' + q15 + ' cards, and at least ' + p50 + ' half the time. ' +
+        note: 'By ' + fmt(target) + ' expect ' + q15 + ' to ' + p85 + ' cards: 7 of 10 replays land in that range. ' +
           'Monte Carlo replays your real weeks (' + samples.join(', ') + ' cards) 5,000 times in random order. No estimates needed.',
         table: [['Cards finished', 'Share of runs'], bins.map(function (b) { return [b[0], (b[1] / RUNS * 100).toFixed(1) + '%']; })] };
     }
-    return { kpis: [[(fmtS(d.nowMs + p85 * WEEK)), '85% sure by', 'cyan'], [(fmtS(d.nowMs + p50 * WEEK)), 'coin flip by', 'pink'],
+    return { split: extra.split, splitHead: extra.splitHead, check: extra.check, kpis: [[(fmtS(d.nowMs + p85 * WEEK)), '85% sure by', 'cyan'], [(fmtS(d.nowMs + p50 * WEEK)), 'coin flip by', 'pink'],
       [(fmtS(d.nowMs + p95 * WEEK)), '95% sure by'], [n, 'cards to finish', 'amber']],
       legend: [{ name: 'Done within the 85% date', color: 'var(--ch-1)' }, { name: 'Later than that', color: 'var(--ch-3)' }],
-      note: n + ' cards: there is an 85% chance they are all done by ' + fmt(d.nowMs + p85 * WEEK) + ' and a 50% chance by ' + fmt(d.nowMs + p50 * WEEK) + '. ' +
+      note: n + ' cards: expect them done between ' + fmt(d.nowMs + q15 * WEEK) + ' and ' + fmt(d.nowMs + p85 * WEEK) + '. 7 of 10 replays land in that range. ' +
         'Monte Carlo replays your real weeks (' + samples.join(', ') + ' cards) 5,000 times in random order. No estimates needed: it counts cards.',
       table: [['Finished in week', 'By date', 'Share of runs'], bins.map(function (b) { return [b[0], new Date(d.nowMs + b[0] * WEEK).toISOString().slice(0, 10), (b[1] / RUNS * 100).toFixed(1) + '%']; })] };
   }
@@ -710,6 +740,13 @@
   }
 
   /* ---------------------------------------------------------------- work mix */
+  /* agents' reported costs, and attempts that lost a comparison: they cost money but are not finished work */
+  function attemptsText(a) {
+    if (!a || !a.n) return '';
+    var t = a.with_cost ? ' In ' + a.days + ' days agents reported $' + a.cost.toFixed(2) + ' on ' + a.with_cost + ' of ' + a.n + ' cards they handed in.' : '';
+    if (a.not_picked) t += ' ' + a.not_picked + (a.not_picked === 1 ? ' attempt was' : ' attempts were') + ' not picked in a comparison' + (a.lost_cost ? ' ($' + a.lost_cost.toFixed(2) + ' of that)' : '') + '. The chart leaves ' + (a.not_picked === 1 ? 'it' : 'them') + ' out.';
+    return t;
+  }
   function mix(d3, el, d, st) {
     var weeks = st.range === 'all' ? Math.min(52, Math.ceil((d.nowMs - d.firstMs) / WEEK)) : +st.range;
     var series = st.by === 'who' ? [['human', 'Humans', 'var(--ch-2)'], ['agent', 'Agents', 'var(--ch-3)']]
@@ -746,7 +783,7 @@
     return {
       kpis: series.map(function (s, i) { return [sum(data, s[0]), s[1] + ' (' + st.unit + ')', ['', 'pink', 'cyan'][i]]; }).concat([[sr == null ? '--' : sr + '<small>%</small>', (st.by === 'who' ? 'agent' : 'bug') + ' share, last 4 wk', 'amber']]),
       legend: series.map(function (s) { return { name: s[1], color: s[2] }; }),
-      note: st.by === 'who' ? 'Who finished the work each week. ' + (sr != null ? 'Agents did ' + sr + '% of it in the last 4 weeks' + (sb != null ? ' (' + sb + '% before).' : '.') : '')
+      note: st.by === 'who' ? 'Who finished the work each week. ' + (sr != null ? 'Agents did ' + sr + '% of it in the last 4 weeks' + (sb != null ? ' (' + sb + '% before).' : '.') : '') + attemptsText(d.attempts)
         : 'What the crew finished each week. ' + (sr != null ? 'Bugs were ' + sr + '% of it in the last 4 weeks' + (sb != null ? ' (' + sb + '% before)' : '') + '. A rising bug share eats into feature time.' : ''),
       table: [['Week of'].concat(series.map(function (s) { return s[1]; })), data.map(function (o) { return [new Date(o.t).toISOString().slice(0, 10)].concat(series.map(function (s) { return o[s[0]]; })); })]
     };
@@ -777,7 +814,7 @@
       lastReport = { tab: tab, result: result, key: d.crew.key };
       els.legend.innerHTML = result ? legend(result.legend || []) : '';
       els.table.innerHTML = result && result.table && result.table[1].length ? AA.table(result.table[0], result.table[1]) : '';
-      return JSON.stringify({ kpis: result ? result.kpis || [] : [], note: result ? result.note || '' : '' });
+      return JSON.stringify({ kpis: result ? result.kpis || [] : [], note: result ? result.note || '' : '', split: result && result.split || [], splitHead: result && result.splitHead || '', check: result && result.check || '' });
     });
   };
   AA.reportCSV = function () {

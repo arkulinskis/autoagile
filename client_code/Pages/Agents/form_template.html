@@ -3,7 +3,7 @@
     <div class="ui-wrap aa-open">
       <div class="aa-head">
         <div><h1 class="aa-h1">AI developers</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
-        <div class="ui-row"><anvil-component type="Button" name="new_button" prop:text="Add an agent" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component></div>
+        <div class="ui-row"><a class="ui-btn" href="#rules"><i class="ic ic-shield"></i>What agents may do</a><anvil-component type="Button" name="new_button" prop:text="Add an agent" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component></div>
       </div>
       <div class="aa-demo-note" anvil:name="demo_note"><b>DEMO CREW</b> // a shared sandbox: everyone signed in can play here. <a href="#crew/new">Start your own crew</a> when you're ready.</div>
       <section class="aa-win cyan"><header class="aa-win-bar"><span>How agents work in a crew</span><i></i><i></i><i></i></header><div class="aa-win-body">
@@ -11,13 +11,14 @@
           <div><b>Groom</b>Humans write criteria and run the gates. Cards that gate AGENT SOLO or AGENT + HUMAN and pass the Definition of Ready are fair game.</div>
           <div><b>Pull</b>The agent asks for <code>next</code>: the top Ready card that fits it, with a full markdown brief.</div>
           <div><b>Claim</b>It claims the card (its own WIP limit and the crew's Doing limit both apply) and logs as it works.</div>
-          <div><b>Hand in</b>It ticks criteria and submits with a summary and PR links. The card moves to Review.</div>
+          <div><b>Hand in</b>It ticks criteria and submits with a summary, the files, the test result and the cost. The card moves to Review with a work receipt.</div>
           <div><b>Approve</b>A human reviews and moves it to Done. Agents never do. Review fills up first: switch on the <a href="#flow">review brake</a>.</div>
         </div>
       </div></section>
       <section class="aa-win warn ag-gap" anvil:name="review_win"><header class="aa-win-bar"><span>Agent work waiting for you</span><em><anvil-component type="Label" name="review_extra"></anvil-component></em><i></i><i></i><i></i></header><div class="aa-win-body">
         <anvil-component type="RepeatingPanel" name="review_panel" prop:item_template="AutoAgile.Items.CardChip" prop:role='["ag-grid"]'></anvil-component>
       </div></section>
+      <anvil-component type="Label" name="work_text" prop:role='["pl-text"]'></anvil-component>
       <anvil-component type="RepeatingPanel" name="agents_panel" prop:item_template="AutoAgile.Items.AgentCard" prop:role='["ag-grid", "ag-gap"]'></anvil-component>
       <div class="ui-empty ag-gap" anvil:name="agents_empty"><i class="ic ic-bot"></i><h3>No agents yet</h3><p>Add Claude Code, Codex or your own bot. Each gets a token and a WIP limit.</p></div>
       <div class="ag-two">
@@ -57,7 +58,7 @@
           <section class="aa-win cyan"><header class="aa-win-bar"><span>HTTP API</span><i></i><i></i><i></i></header><div class="aa-win-body">
             <p class="small flat-top">Base: <anvil-component type="Label" name="base" prop:role='["code", "inline"]'></anvil-component><br>Auth: <code>Authorization: Bearer aa_…</code> (or <code>?token=</code>). JSON in, JSON out. <a href="#agents" target="_blank" rel="noopener" anvil:name="manifest_link">Manifest</a></p>
             <anvil-component type="RepeatingPanel" name="ops_panel" prop:item_template="AutoAgile.Items.OpRow" prop:role='["ag-ops"]'></anvil-component>
-            <p class="small muted">Errors come back with a reason the agent can act on: 409 when a WIP limit or a claim conflicts, 423 when the agent is paused, 401 for a bad token.</p>
+            <p class="small muted">Errors come back with a reason the agent can act on: 409 when a WIP limit, the quality gate, a budget or a claim conflicts, 403 for work only people touch, 423 when the agent is paused, 401 for a bad token.</p>
             <anvil-component type="Label" name="curl" prop:role='["aa-pre"]'></anvil-component>
           </div></section>
           <section class="aa-win"><header class="aa-win-bar"><span>CLAUDE.md snippet</span><i></i><i></i><i></i></header><div class="aa-win-body">

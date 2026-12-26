@@ -2037,3 +2037,46 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
   .ui .bl-row .anvil-role-bl-ky { grid-area: 3 / 2 / 4 / 3; justify-self: start; white-space: nowrap; }
   .bl-row > .acts { grid-area: 3 / 2 / 4 / 4; justify-self: end; }
 }
+/* ===================================================================== New Dawn, round 2: work receipts (wr-), comparisons (cp-), the morning (mo-), Prepsto (pb-), the public demo (dm-) */
+.wr-line { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 18px; padding: 9px 0; align-items: baseline; }
+.anvil-role-wr-lines > div > * + * .wr-line { border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent); }
+.anvil-role-wr-label { font: 600 .9rem/1.4 var(--font-body); color: var(--c-muted); }
+.wr-what { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: baseline; min-width: 0; }
+.anvil-role-wr-text { font: 500 .98rem/1.45 var(--font-body); color: var(--c-ink); overflow-wrap: anywhere; white-space: pre-line; }
+.wr-line.none .anvil-role-wr-text { color: var(--c-muted); font-weight: 400; }
+.anvil-role-wr-src { font: 500 .8rem/1.3 var(--font-body); color: var(--c-muted); } .anvil-role-wr-src.anvil-role-wr-github { color: var(--c-good); } .anvil-role-wr-src.anvil-role-wr-board { color: var(--c-info); }
+.anvil-role-wr-warn { flex-basis: 100%; font: 500 .88rem/1.4 var(--font-body); color: var(--c-warn); }
+.wr-card { padding: 4px 0 14px; } .anvil-role-wr-list > div > * + * .wr-card { border-top: 1px solid color-mix(in srgb, var(--c-ink) 16%, transparent); padding-top: 14px; }
+.wr-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.anvil-role-wr-title { font: 700 1.05rem/1.3 var(--font-display); margin-bottom: 4px; } .anvil-role-wr-who { font: 600 .98rem/1.4 var(--font-body); }
+.anvil-role-wr-out { font: 600 .88rem/1.4 var(--font-body); color: var(--c-muted); } .anvil-role-wr-out.anvil-role-wr-approved { color: var(--c-good); } .anvil-role-wr-out:is(.anvil-role-wr-waiting, .anvil-role-wr-sent_back) { color: var(--c-warn); }
+.wr-files { margin: 8px 0 4px; } .wr-files summary, .wr-two summary { cursor: pointer; font-weight: 600; color: var(--c-brand); min-height: 28px; } .wr-files .anvil-role-aa-pre { margin-top: 8px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
+.wr-files summary .anvil-label, .wr-files summary .anvil-label span { display: inline; }
+.wr-inrow { margin: 10px 0 4px; } .wr-inrow h4 { font: 700 .95rem/1.3 var(--font-display); margin: 0 0 2px; } .wr-inrow .wr-line { padding: 5px 0; }
+.anvil-role-wr-links .anvil-role-btn-icon { display: none; }
+.anvil-role-wr-note, div.wr-note { margin: 0 0 14px; padding: 10px 0; border-top: 2px solid var(--c-warn); font: 500 .98rem/1.5 var(--font-body); color: var(--c-ink); }
+.wr-note .anvil-label, .wr-note .anvil-label span { display: inline; }
+.wr-field { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; } .wr-field > :is(anvil-dropzone, input, select, .anvil-component):first-child { flex: 1 1 160px; min-width: 0; }
+.wr-field input, .wr-field select { width: 100%; }
+.wr-part { padding-bottom: 14px; } .wr-part h3, .anvil-role-wr-h3 { font: 700 1rem/1.3 var(--font-display); margin: 0 0 6px; } .wr-part .anvil-role-btn-sm { margin-top: 6px; }
+.wr-two select { margin-bottom: 8px; } .anvil-role-wr-over { color: var(--c-bad); }
+.wr-rules { margin: 8px 0 12px; } .wr-gap { margin-top: 38px; }
+.wr-go { padding: 11px 0; } .ui .wr-go a { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-weight: 600; min-height: 24px; } .wr-go .anvil-role-fl-facts { margin-top: 2px; overflow-wrap: anywhere; }
+.wr-go.bad .anvil-role-fl-facts { color: var(--c-bad); } .wr-go.warn .anvil-role-fl-facts { color: var(--c-warn); }
+.rp-split { margin: 22px 0; max-width: 760px; } .rp-split .anvil-role-st-sub { text-transform: none; font: 600 .98rem/1.4 var(--font-body); color: var(--c-ink); letter-spacing: 0; } .rp-split .anvil-role-fl-facts { margin-top: 10px; }
+.mo-first { margin: 0 0 clamp(28px, 4vw, 48px); } .mo-first h2, .dm-sec h2 { font: 800 clamp(1.3rem, 2.4vw, 1.7rem)/1.2 var(--font-display); letter-spacing: -.03em; margin: 0 0 8px; }
+.mo-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 32px; padding: 18px 0; border-top: 1px solid color-mix(in srgb, var(--c-ink) 14%, transparent); } .mo-row > div { flex: 1 1 340px; min-width: 0; }
+.anvil-role-mo-title { font: 700 1.15rem/1.3 var(--font-display); letter-spacing: -.01em; overflow-wrap: anywhere; } .mo-row .anvil-role-fl-facts { margin-top: 3px; overflow-wrap: anywhere; }
+.anvil-role-mo-h2 { font: 800 1.2rem/1.2 var(--font-display); letter-spacing: -.02em; margin-bottom: 8px; }
+.mo-hand { padding: 14px 0; } .ui .mo-hand a { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 600; min-height: 24px; } .mo-hand .wr-line { padding: 4px 0; }
+.anvil-role-cp-sides > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(28px, 5vw, 72px); margin: 18px 0 30px; }
+.cp-who { display: flex; gap: 14px; align-items: center; } .anvil-role-cp-name { font: 800 1.4rem/1.2 var(--font-display); letter-spacing: -.02em; } .cp-sum { margin: 12px 0; max-width: 60ch; } .cp-col .anvil-role-btn-primary { margin-top: 10px; }
+.cp-row { display: grid; grid-template-columns: 150px repeat(2, minmax(0, 1fr)); gap: 6px clamp(16px, 4vw, 48px); padding: 13px 0; border-top: 1px solid color-mix(in srgb, var(--c-ink) 12%, transparent); }
+.cp-hd { border-top: 0; } .cp-hd .anvil-role-cp-cell { font: 700 1.05rem/1.3 var(--font-display); } .anvil-role-cp-label { font: 600 .95rem/1.45 var(--font-body); color: var(--c-muted); }
+.anvil-role-cp-cell { font: 500 .98rem/1.5 var(--font-body); white-space: pre-line; overflow-wrap: anywhere; } .cp-note { margin: 24px 0 10px; max-width: 640px; } .cp-intro { max-width: 62ch; }
+.pb-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 14px 0; } .pb-row > div { flex: 1 1 260px; min-width: 0; } .ui .pb-row a { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 600; }
+.dm-note { max-width: 78ch; margin: 0 0 20px; padding: 10px 0; border-top: 2px solid var(--c-brand); } .anvil-role-dm-say { margin: 18px auto 34px; text-align: center; } .dm-sec { margin: 0 0 44px; }
+.anvil-role-dm-receipts > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px clamp(28px, 4vw, 56px); } .anvil-role-dm-lanes > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px; }
+.anvil-role-dm-name { font: 800 1rem/1.3 var(--font-display); border-top: 3px solid color-mix(in srgb, var(--c-brand) 55%, transparent); padding-top: 10px !important; } .dm-lane .anvil-role-st-sub { text-transform: none; }
+.lp-receipt .wr-line { padding: 13px 0; } .lp-made { margin: 0 0 4px; }
+@media (max-width: 720px) { .wr-line { grid-template-columns: minmax(0, 1fr); } .anvil-role-cp-sides > div { grid-template-columns: minmax(0, 1fr); } .cp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cp-row > :first-child { grid-column: 1 / -1; } .mo-row .ui-btn { width: 100%; justify-content: center; } }

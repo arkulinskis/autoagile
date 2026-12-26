@@ -86,7 +86,7 @@ work, house rules (in every brief), an **agent console** that runs the real API 
 `cards review`, `claim NOVA-12`, `log NOVA-12 text`, `check NOVA-12 0`, `submit NOVA-12 summary`, `release`, `propose`),
 the HTTP API reference with curl examples, a CLAUDE.md snippet, and the agent feed.
 
-**MCP** (`<app>/_/api/mcp`, Streamable HTTP, JSON answers; server_code/Mcp.py): the same ten operations as tools for Claude
+**MCP** (`<app>/_/api/mcp`, Streamable HTTP, JSON answers; server_code/Mcp.py): the same eleven operations as tools for Claude
 Code, Codex, Cursor and others, with the same tokens and limits. The Agents page and the token dialog show the setup.
 
 **Where work waits** (`#flow`; Flow.py, `theme/assets/aa-nd.js`, Components/Pipeline): every card as a block in Ready, Doing,

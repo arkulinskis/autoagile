@@ -203,6 +203,8 @@ class Board(BoardTemplate):
         r = state.call("move_card", card_id, to, before_id)
         if r is not None and src["id"] != to:
             state.toast(card["key"] + " → " + target["name"] + (" (approved)" if target["stage"] == "done" and src["stage"] == "review" else ""), "ok")
+        if r is not None and r.get("warning"):
+            state.toast(r["warning"], "error")
         if r is not None and fields:
             if state.call("update_card", card_id, fields) is not None:
                 state.toast(card["key"] + " moved to another lane", "ok")

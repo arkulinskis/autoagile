@@ -15,8 +15,14 @@
           <anvil-component type="Label" name="pts" prop:role='["aa-pts"]'></anvil-component>
         </div>
         <div class="cd-titlebox"><anvil-component type="TextBox" name="title_box" prop:role='["cd-title"]'></anvil-component></div>
+        <anvil-component type="Label" name="human_note" prop:role='["wr-note"]'></anvil-component>
+        <div class="wr-note" anvil:name="two_note"><anvil-component type="Label" name="two_text" prop:role='["inline"]'></anvil-component> <a href="#compare" anvil:name="two_link">See both side by side</a></div>
+        <div class="wr-note" anvil:name="pp_note"><anvil-component type="Label" name="pp_text" prop:role='["inline"]'></anvil-component> <anvil-component type="Button" name="pp_close" prop:text="Close the feedback" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
         <div class="cd-grid">
           <div class="cd-main">
+            <section class="aa-win lime" anvil:name="receipts_win"><header class="aa-win-bar"><span>Work receipt</span><i></i><i></i><i></i></header><div class="aa-win-body">
+              <anvil-component type="RepeatingPanel" name="receipts_panel" prop:item_template="AutoAgile.Items.ReceiptCard" prop:role='["wr-list"]'></anvil-component>
+            </div></section>
             <section class="aa-win"><header class="aa-win-bar"><span>Description</span><em><anvil-component type="Label" name="desc_extra"></anvil-component></em><i></i><i></i><i></i></header><div class="aa-win-body">
               <div anvil:name="body_view">
                 <anvil-component type="AutoAgile.Components.Md" name="body_md"></anvil-component>
@@ -91,6 +97,17 @@
             <section class="aa-win cyan"><header class="aa-win-bar"><span>Agent readiness</span><em><anvil-component type="Label" name="ready_extra"></anvil-component></em><i></i><i></i><i></i></header><div class="aa-win-body">
               <anvil-component type="RepeatingPanel" name="ready_panel" prop:item_template="AutoAgile.Items.ReadyRow" prop:role='["cd-ready"]'></anvil-component>
               <anvil-component type="Label" name="ready_note" prop:role='["fine-print", "cd-readynote"]'></anvil-component>
+            </div></section>
+            <section class="aa-win"><header class="aa-win-bar"><span>Limits for agents</span><i></i><i></i><i></i></header><div class="aa-win-body ui-stack">
+              <div class="wr-part"><h3>Budget</h3><div class="wr-field"><anvil-component type="TextBox" name="budget_box"></anvil-component><anvil-component type="Button" name="budget_save" prop:text="Save" prop:role='["btn", "btn-sm"]'></anvil-component></div><anvil-component type="Label" name="budget_text" prop:role='["fl-facts"]'></anvil-component></div>
+              <div class="wr-part"><h3>Planned files</h3><anvil-component type="TextArea" name="files_box" prop:height="64" prop:placeholder="src/api/users.py&#10;src/ui/**"></anvil-component><anvil-component type="Button" name="files_save" prop:text="Save files" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Label" name="files_by" prop:role='["fl-facts"]'></anvil-component>
+                <anvil-component type="RepeatingPanel" name="meet_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component></div>
+              <div class="wr-part" anvil:name="q_box"><anvil-component type="Label" name="q_head" prop:role='["wr-h3"]'></anvil-component><anvil-component type="RepeatingPanel" name="q_panel" prop:item_template="AutoAgile.Items.ReadyRow" prop:role='["cd-ready"]'></anvil-component>
+                <div anvil:name="q_suggest"><anvil-component type="Label" name="q_suggest_text" prop:role='["fl-facts"]'></anvil-component><anvil-component type="Button" name="q_add" prop:text="Add it as a test" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component></div>
+                <anvil-component type="Label" name="q_over" prop:role='["fl-facts"]'></anvil-component><anvil-component type="Button" name="q_pass" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+              <details class="wr-part wr-two" anvil:name="two_box"><summary>Give it to two agents</summary><p class="small muted">Each builds the story apart. You see both receipts side by side and pick one.</p>
+                <anvil-component type="DropDown" name="two_a"></anvil-component><anvil-component type="DropDown" name="two_b"></anvil-component><anvil-component type="Button" name="two_go" prop:text="Start the comparison" prop:role='["btn", "btn-sm"]'></anvil-component></details>
+              <p class="small muted flat"><a href="#rules">What agents may do in this crew</a></p>
             </div></section>
             <section class="aa-win"><header class="aa-win-bar"><span>Links</span><i></i><i></i><i></i></header><div class="aa-win-body">
               <anvil-component type="RepeatingPanel" name="links_panel" prop:item_template="AutoAgile.Items.LinkRow" prop:role='["cd-links"]'></anvil-component>

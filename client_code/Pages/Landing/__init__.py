@@ -7,6 +7,14 @@ from ... import lifetime, state
 YT_VIDEO = "uHB2epkTH2U"
 # The step-by-step how-to video (APP_MAKER/youtube/watch_both.py), the second frame in the Watch section.
 YT_HOWTO = "YX-Va7lk-RA"
+# A made-up receipt (Items/ReceiptLine), the same as on the example crew's card NOVA "Collapse repeated join messages".
+RECEIPT = [
+    {"label": "Files changed", "text": "2 files", "source": "agent"},
+    {"label": "Files changed", "text": "3 files, +64 and -18 lines", "source": "github", "warn": "The agent named 2 files, GitHub counts 3."},
+    {"label": "Tests", "text": "41 passed, 0 failed (npm test)", "source": "agent"},
+    {"label": "Cost", "text": "$1.20", "source": "agent"},
+    {"label": "Reviewed by", "text": "Nobody yet", "source": "none"},
+]
 
 
 class Landing(LandingTemplate):
@@ -22,6 +30,7 @@ class Landing(LandingTemplate):
         self.band_guest.visible = not me
         self.band_member.visible = bool(me)
         self.pipe.example()
+        self.receipt_panel.items = RECEIPT
         self.price_box.visible = False   # shown once a price exists (form_show asks)
         self.gates.answers = {"scope": 1, "clarity": 0, "novelty": 1, "deps": 0, "risk": 1}
         self.dom_nodes["yt_cover"].addEventListener("click", self._play)

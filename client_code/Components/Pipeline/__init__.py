@@ -14,8 +14,8 @@ class Pipeline(PipelineTemplate):
         self._shown = False
         super().__init__(**properties)
 
-    def draw(self, flow, agents=0, asleep=0, auto=True):
-        self._args = (flow, {"agents": agents, "asleep": asleep, "auto": auto, "link": True})
+    def draw(self, flow, agents=0, asleep=0, auto=True, link=True):
+        self._args = (flow, {"agents": agents, "asleep": asleep, "auto": auto, "link": link})
         self._mount()
 
     def example(self):

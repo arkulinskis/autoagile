@@ -19,9 +19,11 @@
     <anvil-component type="Label" name="acc" prop:role='["rv-fact"]'></anvil-component>
     <anvil-component type="RepeatingPanel" name="facts_panel" prop:item_template="AutoAgile.Items.StatusLine" prop:role='["rv-gates"]'></anvil-component>
   </div>
+  <div class="wr-inrow" anvil:name="receipt_box"><h4>Work receipt</h4><anvil-component type="RepeatingPanel" name="receipt_panel" prop:item_template="AutoAgile.Items.ReceiptLine" prop:role='["wr-lines"]'></anvil-component></div>
   <anvil-component type="RepeatingPanel" name="links_panel" prop:item_template="AutoAgile.Items.LinkRow" prop:role='["rv-links"]'></anvil-component>
   <div class="rv-fb" anvil:name="fb_box"><anvil-component type="Label" name="fb_head" prop:role='["rq-anshead"]'></anvil-component><anvil-component type="Label" name="fb_text" prop:role='["rv-fbtext"]'></anvil-component></div>
   <div class="rv-acts">
+    <a class="ui-btn sm primary" href="#compare" anvil:name="two_link"><i class="ic ic-layers"></i>Compare the two attempts</a>
     <anvil-component type="Button" name="approve" prop:text="Approve → Done" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
     <anvil-component type="Button" name="send_back" prop:text="Send back" prop:role='["btn", "btn-sm", "ic-back"]'></anvil-component>
     <anvil-component type="Button" name="take" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>

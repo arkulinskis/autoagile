@@ -210,5 +210,7 @@ def prepsto_close(card_id):
 @tables.in_transaction
 def _closed(card_id, user_id):
     c, me = app_tables.cards.get_by_id(card_id), app_tables.users.get_by_id(user_id)
+    if c is None or me is None:
+        return  # deleted in the same moment; Prepsto already has its answer
     Trust.put(c, prepsto={"closed": C.iso(C.now()), "by": C.name_of(me)})
     M.log(c["team"], "edit", "%s closed the feedback in Prepsto." % C.name_of(me), card=c, user=me)

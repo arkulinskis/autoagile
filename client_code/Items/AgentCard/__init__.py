@@ -30,6 +30,11 @@ class AgentCard(AgentCardTemplate):
              "cls": "" if fp is None or fp >= 80 else "amber" if fp >= 50 else "red"},
             {"value": tr.get("sent_back") or 0, "label": "Sent back", "cls": "pink"},
             {"value": aa.hours_text(tr.get("wait")), "label": "Review wait", "cls": "cyan"}]
+        w = a.get("work")
+        self.work.visible = bool(w)
+        if w:
+            self.work.text = "%s reported on %d of %s in 30 days%s" % ("$%.2f" % w["cost"], w["with_cost"], state.plural(w["n"], "card"),
+                                                                       ", %d not picked" % w["not_picked"] if w["not_picked"] else "")
         self.cur_panel.items = [{"card": {"key": c["key"]}, "text": "%s (%s)" % (c["title"], c["status"]), "plain": True} for c in a["current"]]
         self.no_card.visible = not a["current"]
         self.tok.text = ("Token …" + a["token_hint"]) if a["has_token"] else "No token yet (demo agents run from the console)"

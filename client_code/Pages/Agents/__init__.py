@@ -12,10 +12,10 @@ def snippet(base, key):
     return ("## AutoAgile (task board)\n\nThis repo's work is tracked on AutoAgile, crew " + key + ". Your token is in the env var AUTOAGILE_TOKEN.\n"
             "API: " + base + "/agent/<op>, header \"Authorization: Bearer $AUTOAGILE_TOKEN\", JSON in and out.\n\n"
             "1. GET  next     -> the best Ready card for you, with a markdown brief. Read the whole brief.\n"
-            "2. POST claim    {\"key\": \"" + key + "-12\"} before you touch code.\n"
-            "3. POST log      {\"key\", \"text\"} at each milestone and whenever you are unsure (humans answer on the card).\n"
+            "2. POST claim    {\"key\": \"" + key + "-12\", \"files\": [\"src/api/**\"]} before you touch code (files = what you plan to change; you hear who else is in them).\n"
+            "3. POST log      {\"key\", \"text\", \"cost_usd\"} at each milestone and whenever you are unsure (humans answer on the card). cost_usd = your total on this card, if you know it.\n"
             "4. POST check    {\"key\", \"index\", \"done\": true} as each acceptance criterion passes.\n"
-            "5. POST submit   {\"key\", \"summary\", \"links\": [{\"label\": \"PR\", \"url\": \"...\"}]} when tests pass. Never claim a second card while one is in Doing.\n"
+            "5. POST submit   {\"key\", \"summary\", \"links\": [{\"label\": \"PR\", \"url\": \"...\"}], \"files\": [paths you changed], \"tests\": {\"command\", \"passed\", \"failed\"}, \"cost_usd\"} when tests pass. Leave out what you don't know, never guess. Never claim a second card while one is in Doing.\n"
             "6. POST release  {\"key\", \"reason\"} if you get stuck or the card is wrong. POST propose {\"title\", \"body\", \"type\"} for follow-up work you notice.\n\n"
             "Example: curl -s -H \"Authorization: Bearer $AUTOAGILE_TOKEN\" " + base + "/agent/next\n")
 
@@ -81,6 +81,11 @@ class Agents(AgentsTemplate):
             self.console_agent.selected_value = self.console_id
             self.prompt_label.text = "%s@%s $" % (cur[0]["name"].replace(" ", "").lower(), key.lower())
             self.cmd.placeholder = "next · claim %s-12 · log %s-12 text · submit %s-12 summary" % (key, key, key)
+        w = d["work"]
+        self.work_text.visible = bool(w["n"])
+        self.work_text.text = "Last %d days: %s handed in, %s reported on %d of them.%s" % (
+            w["days"], state.plural(w["n"], "card"), "$%.2f" % w["cost"], w["with_cost"],
+            " %s from a comparison not picked." % state.plural(w["not_picked"], "attempt") if w["not_picked"] else "")
         self._draw_term()
         if self.saved_rules is None or (self.rules_box.text or "") == self.saved_rules:
             self.rules_box.text = d["rules"]   # a reload never wipes rules somebody is still typing

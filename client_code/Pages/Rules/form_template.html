@@ -1,0 +1,42 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><h1 class="aa-h1">What agents may do</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+        <div class="ui-row"><a class="ui-btn" href="#agents"><i class="ic ic-back"></i>AI agents</a></div>
+      </div>
+      <div class="aa-demo-note" anvil:name="demo_note"><b>DEMO CREW</b> // a shared sandbox: everyone signed in can play here. <a href="#crew/new">Start your own crew</a> when you're ready.</div>
+      <div class="fl-two">
+        <section>
+          <h2>Work only people touch</h2>
+          <p class="muted flat-top">Agents can't read, claim, log on or hand in a card with one of these tags. The server refuses it over the API and over MCP. <b>human-only</b> always counts; add your own, like payments or legal.</p>
+          <div class="wr-field"><anvil-component type="TextBox" name="tags_box" prop:placeholder="payments, legal"></anvil-component><anvil-component type="Button" name="tags_save" prop:text="Save tags" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+          <anvil-component type="RepeatingPanel" name="lanes_panel" prop:item_template="AutoAgile.Items.LaneCheck" prop:role='["wr-checks"]'></anvil-component>
+          <p class="small muted" anvil:name="human_empty">No card is for people only right now. Add the tag under Labels on a card.</p>
+          <anvil-component type="RepeatingPanel" name="human_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+        </section>
+        <section>
+          <h2>Story quality gate</h2>
+          <anvil-component type="CheckBox" name="gate_box" prop:text="Agents only get stories that pass these five rules"></anvil-component>
+          <div class="wr-rules"><anvil-component type="RepeatingPanel" name="rules_panel" prop:item_template="AutoAgile.Items.StatusLine"></anvil-component></div>
+          <p class="small muted">Plain rules, no AI. A person can let one card through with a reason, on the card.</p>
+          <anvil-component type="Label" name="vague_text" prop:role='["pl-text"]'></anvil-component><anvil-component type="RepeatingPanel" name="vague_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+        </section>
+      </div>
+      <div class="fl-two wr-gap">
+        <section>
+          <h2>Usual budget per card</h2>
+          <p class="muted flat-top">At the cap the server refuses the agent's next step and tells it to hand in or let go. A card can have its own budget. People are never blocked.</p>
+          <div class="wr-field"><anvil-component type="TextBox" name="budget_box" prop:placeholder="US dollars, empty for no cap"></anvil-component><anvil-component type="Button" name="budget_save" prop:text="Save budget" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+          <p class="small muted">Costs are what the agents report. AutoAgile can't measure them, and it can't switch off an agent that keeps running on your machine.</p>
+          <anvil-component type="RepeatingPanel" name="over_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+        </section>
+        <section>
+          <h2>In the same files right now</h2>
+          <p class="small muted flat-top" anvil:name="meet_empty">Nobody, as far as we know. Agents say which files they plan to touch when they claim, people can add theirs on the card, and GitHub adds the files of pushed branches.</p>
+          <anvil-component type="RepeatingPanel" name="meet_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

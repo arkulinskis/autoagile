@@ -1,0 +1,24 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+        <div class="ui-row"><a class="ui-btn" href="#compare" anvil:name="all_link"><i class="ic ic-back"></i>All comparisons</a><a class="ui-btn" href="#review"><i class="ic ic-check"></i>Review lane</a></div>
+      </div>
+      <div class="aa-demo-note" anvil:name="demo_note"><b>DEMO CREW</b> // a shared sandbox: everyone signed in can play here. <a href="#crew/new">Start your own crew</a> when you're ready.</div>
+      <div anvil:name="list_box">
+        <anvil-component type="RepeatingPanel" name="pairs_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+        <p class="muted cp-intro" anvil:name="pairs_empty">Nothing to compare yet. Open a card in Backlog or Ready and choose "Give it to two agents". Each builds the story apart, and you pick the better one.</p>
+      </div>
+      <div anvil:name="view_box">
+        <anvil-component type="Label" name="wait_note" prop:role='["pl-text"]'></anvil-component><anvil-component type="Label" name="said" prop:role='["pl-text"]'></anvil-component><anvil-component type="RepeatingPanel" name="sides_panel" prop:item_template="AutoAgile.Items.AttemptCol" prop:role='["cp-sides"]'></anvil-component>
+        <div class="cp-table">
+          <div class="cp-row cp-hd"><span></span><anvil-component type="Label" name="head_a" prop:role='["cp-cell"]'></anvil-component><anvil-component type="Label" name="head_b" prop:role='["cp-cell"]'></anvil-component></div>
+          <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="AutoAgile.Items.CompareRow" prop:role='["cp-rows"]'></anvil-component>
+        </div>
+        <div class="cp-note" anvil:name="note_box"><label class="ui-field"><span>Why this one <em>(optional, the crew and the agent can read it)</em></span><anvil-component type="TextBox" name="note"></anvil-component></label></div>
+        <anvil-component type="Button" name="cancel" prop:text="Call the comparison off" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

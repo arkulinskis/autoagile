@@ -1,0 +1,35 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><h1 class="aa-h1">Prepsto bridge</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+        <div class="ui-row"><a class="ui-btn" href="#requests"><i class="ic ic-back"></i>Requests</a></div>
+      </div>
+      <div class="fl-two">
+        <section>
+          <h2>Feedback</h2>
+          <anvil-component type="Label" name="off_note" prop:role='["pl-text"]'></anvil-component>
+          <div class="ui-stack" anvil:name="connect_box">
+            <p class="muted flat-top">If you collect feedback with <a href="https://prepsto.com" target="_blank" rel="noopener">Prepsto</a>, connect it with your own API key. In Prepsto open Claude &amp; API, make a key that may update tickets, and paste it here.</p>
+            <div class="wr-field"><anvil-component type="TextBox" name="key_box" prop:placeholder="psk_..." prop:hide_text="true"></anvil-component><anvil-component type="Button" name="connect" prop:text="Connect" prop:role='["btn", "btn-primary", "btn-sm", "ic-link"]'></anvil-component></div>
+            <p class="small muted">The key stays on our server and is only sent to Prepsto. Nobody in the crew can read it back, you included. The sender's name and email are not copied.</p>
+          </div>
+          <div anvil:name="on_box">
+            <anvil-component type="Label" name="state_text" prop:role='["pl-text"]'></anvil-component>
+            <div class="wr-field"><anvil-component type="DropDown" name="list_box"></anvil-component><anvil-component type="DropDown" name="link_box"></anvil-component><anvil-component type="Button" name="fetch" prop:text="Show feedback" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
+            <anvil-component type="Label" name="tickets_note" prop:role='["fl-facts"]' prop:visible="false"></anvil-component><anvil-component type="RepeatingPanel" name="tickets_panel" prop:item_template="AutoAgile.Items.TicketRow" prop:role='["fl-rows"]'></anvil-component><anvil-component type="Button" name="disconnect" prop:text="Disconnect" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+          </div>
+        </section>
+        <section>
+          <div anvil:name="made_box"><h2>Cards made from feedback</h2><anvil-component type="RepeatingPanel" name="made_panel" prop:item_template="AutoAgile.Items.MadeRow" prop:role='["fl-rows"]'></anvil-component></div>
+          <h2 class="fl-gap">How it goes</h2>
+          <div class="nd-rows gh-does">
+            <div><b>One click makes a story.</b> The message becomes a backlog card with a link back. The same feedback never makes two cards.</div>
+            <div><b>Shipping offers to close it.</b> When the card is Done, you can mark the feedback done in Prepsto. A person confirms every time.</div>
+            <div><b>Nothing runs by itself.</b> We only ask Prepsto when somebody presses a button here.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

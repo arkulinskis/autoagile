@@ -1,0 +1,22 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="ui-empty" anvil:name="off_box"><i class="ic ic-board"></i><h3>No example right now</h3><anvil-component type="Label" name="off_text" prop:role='["small"]'></anvil-component><a class="ui-btn sm" href="#landing">What is AutoAgile?</a></div>
+      <div anvil:name="page">
+        <div class="aa-head">
+          <div><anvil-component type="Label" name="title" prop:text="Nova FM, an example crew" prop:role='["page-title"]'></anvil-component><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+          <div class="ui-row" anvil:name="guest_cta"><a class="ui-btn primary" href="#auth/signup">Try it with your crew, free</a></div>
+          <div class="ui-row" anvil:name="member_cta"><a class="ui-btn primary" href="#deck">Open the deck</a></div>
+        </div>
+        <p class="dm-note"><b>Made-up example.</b> Nova FM, its people, its agents and every number here are invented to show how AutoAgile works. You can look around but not change anything. Sign in to try the same crew as a sandbox.</p>
+        <anvil-component type="AutoAgile.Components.Pipeline" name="pipe"></anvil-component>
+        <anvil-component type="Label" name="say" prop:role='["pl-text", "dm-say"]'></anvil-component>
+        <section class="mo-first"><h2>What this crew has to decide today</h2><anvil-component type="RepeatingPanel" name="todo_panel" prop:item_template="AutoAgile.Items.DecisionRow" prop:role='["mo-rows"]'></anvil-component></section>
+        <section class="dm-sec"><h2>Work receipts</h2><p class="muted flat-top">Every line says who claims it: the agent, or GitHub. What nobody reported stays "not reported".</p><anvil-component type="RepeatingPanel" name="receipts_panel" prop:item_template="AutoAgile.Items.ReceiptCard" prop:role='["dm-receipts"]'></anvil-component></section>
+        <section class="dm-sec" anvil:name="compare_box"><h2>Same story, two agents</h2><anvil-component type="Label" name="pair_title" prop:role='["pl-text"]'></anvil-component>
+          <div class="cp-table"><div class="cp-row cp-hd"><span></span><anvil-component type="Label" name="head_a" prop:role='["cp-cell"]'></anvil-component><anvil-component type="Label" name="head_b" prop:role='["cp-cell"]'></anvil-component></div><anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="AutoAgile.Items.CompareRow" prop:role='["cp-rows"]'></anvil-component></div></section>
+        <section class="dm-sec"><h2>The board</h2><anvil-component type="RepeatingPanel" name="lanes_panel" prop:item_template="AutoAgile.Items.DemoLane" prop:role='["dm-lanes"]'></anvil-component></section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

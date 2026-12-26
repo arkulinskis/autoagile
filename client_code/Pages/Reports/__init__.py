@@ -11,7 +11,7 @@ from ... import aa, state
 TABS = [("burnup", "Burn-up"), ("forecast", "Forecast"), ("flow", "Flow"), ("cycle", "Cycle time"), ("epics", "Epic map"), ("mix", "Work mix")]
 INTRO = {
     "burnup": "How much is done against how much there is, over time, and when the rest will likely land.",
-    "forecast": "Forecasts from your real weekly throughput. No story points needed.",
+    "forecast": "A range from your real weekly pace, people and agents apart. No story points needed.",
     "flow": "Where work piles up: cards per stage, every day.",
     "cycle": "How long cards take from start to done, and which ones were outliers.",
     "epics": "All the work at a glance: epics, their cards, and what is done.",
@@ -119,6 +119,10 @@ class Reports(ReportsTemplate):
             return
         self.kpi_panel.items = [{"value": k[0], "label": k[1], "cls": k[2] if len(k) > 2 else ""} for k in out["kpis"]]
         self.note.text = out["note"]
+        self.split_box.visible = bool(out["split"])
+        self.split_head.text = out["splitHead"]
+        self.split_panel.items = out["split"]
+        self.check_text.text = out["check"]
 
     def _set(self, key, value):
         self.st[key] = value

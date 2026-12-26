@@ -1,0 +1,37 @@
+<anvil-form layout="AutoAgile.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap aa-open">
+      <div class="aa-head">
+        <div><h1 class="aa-h1">While you were away</h1><anvil-component type="Label" name="sub" prop:role='["aa-sub"]'></anvil-component></div>
+        <div class="ui-row">
+          <div class="ui-seg" role="group" aria-label="Since when"><anvil-component type="Button" name="s_visit" prop:text="Last visit" prop:role='["seg"]'></anvil-component><anvil-component type="Button" name="s_night" prop:text="Last night" prop:role='["seg"]'></anvil-component><anvil-component type="Button" name="s_day" prop:text="24 hours" prop:role='["seg"]'></anvil-component><anvil-component type="Button" name="s_week" prop:text="7 days" prop:role='["seg"]'></anvil-component></div>
+          <a class="ui-btn" href="#standup"><i class="ic ic-megaphone"></i>Standup</a>
+        </div>
+      </div>
+      <div class="aa-demo-note" anvil:name="demo_note"><b>DEMO CREW</b> // a shared sandbox: everyone signed in can play here. <a href="#crew/new">Start your own crew</a> when you're ready.</div>
+      <section class="mo-first">
+        <h2>Decide these first</h2>
+        <anvil-component type="RepeatingPanel" name="todo_panel" prop:item_template="AutoAgile.Items.DecisionRow" prop:role='["mo-rows"]'></anvil-component>
+        <p class="muted" anvil:name="todo_empty">Nothing waits for you. Agents can keep going.</p>
+        <anvil-component type="Button" name="more" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+      </section>
+      <div class="fl-two">
+        <section>
+          <anvil-component type="Label" name="hand_title" prop:role='["mo-h2"]'></anvil-component><anvil-component type="RepeatingPanel" name="hand_panel" prop:item_template="AutoAgile.Items.HandIn" prop:role='["fl-rows"]'></anvil-component>
+          <p class="muted" anvil:name="hand_empty">No agent handed in work in this time.</p>
+        </section>
+        <section>
+          <anvil-component type="Label" name="done_title" prop:role='["mo-h2"]'></anvil-component><anvil-component type="RepeatingPanel" name="done_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+          <p class="muted" anvil:name="done_empty">No card reached Done in this time.</p>
+          <h2 class="fl-gap">Stuck</h2>
+          <anvil-component type="RepeatingPanel" name="stuck_panel" prop:item_template="AutoAgile.Items.GoRow" prop:role='["fl-rows"]'></anvil-component>
+          <p class="muted" anvil:name="stuck_empty">Nothing is stuck.</p>
+          <h2 class="fl-gap">Cost</h2>
+          <anvil-component type="RepeatingPanel" name="spent_panel" prop:item_template="AutoAgile.Items.StatusLine"></anvil-component>
+          <p class="muted" anvil:name="spent_empty">No agent reported a cost in this time.</p>
+          <p class="small muted">Each agent's total on the cards it reported on in this time, as it reported them.</p>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

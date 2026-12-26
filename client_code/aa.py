@@ -19,7 +19,7 @@ from . import router, state
 
 AA = window.AA
 TYPES = ["story", "bug", "task", "spike", "chore"]
-STATUS = {"backlog": "Backlog", "ready": "Ready", "doing": "Doing", "review": "Review", "done": "Done"}
+STATUS = {"backlog": "Backlog", "ready": "Ready", "doing": "Doing", "review": "Review", "done": "Done", "closed": "Not picked"}
 FIT = {"solo": "AGENT SOLO", "pair": "AGENT + HUMAN", "human": "HUMAN LED"}
 _c: dict = {"crews": None, "for": None}
 

@@ -61,17 +61,17 @@ def _meet(a, b):
         seen.add((i, j))
         if i == len(a) and j == len(b):
             return True
-        x, y = a[i] if i < len(a) else None, b[j] if j < len(b) else None
-        sx, sy = x is not None and x[0] == "*", y is not None and y[0] == "*"
+        x, y = a[i] if i < len(a) else "", b[j] if j < len(b) else ""
+        sx, sy = x[:1] == "*", y[:1] == "*"
         if sx:
             todo.append((i + 1, j))
-            if y is not None and (sy or x.startswith("**") or y != "/"):
+            if y and (sy or x.startswith("**") or y != "/"):
                 todo.append((i, j + 1))
         if sy:
             todo.append((i, j + 1))
-            if x is not None and (sx or y.startswith("**") or x != "/"):
+            if x and (sx or y.startswith("**") or x != "/"):
                 todo.append((i + 1, j))
-        if x is None or y is None or sx or sy:
+        if not x or not y or sx or sy:
             continue
         if x == y or (x == "?" and y != "/") or (y == "?" and x != "/"):
             todo.append((i + 1, j + 1))

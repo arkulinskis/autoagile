@@ -2,7 +2,7 @@ from anvil import *
 import anvil.server
 
 from ._anvil_designer import CardTemplate
-from ... import aa, router, state
+from ... import aa, pack, router, state
 
 PRIOS = [("P0 · drop everything", 0), ("P1 · high", 1), ("P2 · normal", 2), ("P3 · someday", 3)]
 STAGES = ["backlog", "ready", "doing", "review", "done"]
@@ -40,6 +40,10 @@ class Card(CardTemplate):
         state.set_control_attr(self.link_label, "aria-label", "Link label")
         state.set_control_attr(self.link_url, "aria-label", "Link address")
         state.set_control_attr(self.f_reason, "aria-label", "Blocked by what?")
+        state.set_control_attr(self.budget_box, "aria-label", "Budget for this card in US dollars")
+        state.set_control_attr(self.files_box, "aria-label", "Planned files, one per line")
+        for box, label in ((self.two_a, "First agent"), (self.two_b, "Second agent")):
+            state.set_control_attr(box, "aria-label", label)
         self.editing = False
         self._load()
 
@@ -110,6 +114,10 @@ class Card(CardTemplate):
         if c.get("age") is not None and c["status"] != "done":
             facts.append("In column  " + ("%d hours" % round(c["age"] * 24) if c["age"] < 1 else "%g days" % round(c["age"], 1)))
         self.facts.text = "\n".join(facts)
+        if c["status"] == "closed":
+            facts.append("Closed: the other attempt was picked")
+            self.facts.text = "\n".join(facts)
+        self._trust(c, d)
         # details
         a = c.get("assignee")
         self.f_assignee.items = [("Nobody", "")] + [(("🤖 " if p["kind"] == "agent" else "") + p["name"] +
@@ -147,6 +155,107 @@ class Card(CardTemplate):
                                 "Agents only pull cards that pass every check and gate as AGENT SOLO or AGENT + HUMAN.")
         self.links_panel.items = [dict(l, i=i) for i, l in enumerate(c["links"])]
         self.links_empty.visible = not c["links"]
+
+    # ---------------------------------------------------------------- receipts and limits
+    def _trust(self, c, d):
+        lim, at, pp = d["limits"], d["attempt"], d["prepsto"]
+        self.receipts_win.visible = bool(d["receipts"])
+        self.receipts_panel.items = d["receipts"]
+        self.human_note.visible = bool(lim["human"])
+        self.human_note.text = "People only: %s. Agents can't read or claim this card." % lim["human"]
+        self.two_note.visible = bool(at)
+        if at:
+            self.two_text.text = ("One of two attempts at this story. The other is %s." % at["other"] if not at["picked"] else "This attempt was picked by %s." % at["by"] if at["won"]
+                                  else "Not picked: %s took the other attempt, %s." % (at["by"], at["picked"]))
+            state.set_attr(self.two_link, "href", router.href("compare", c["key"]))
+            self.approve.visible = bool(at["picked"])
+        else:
+            self.approve.visible = True
+        self.pp_note.visible = bool(pp) and c["status"] == "done"
+        if pp:
+            self.pp_text.text = "%s closed the feedback behind this card in Prepsto." % pp["by"] if pp["closed"] else "This card came from feedback in Prepsto, and that is still open there."
+            self.pp_close.visible = not pp["closed"]
+        b = lim["budget"]
+        self.budget_box.text = "" if b["own"] is None else "%.2f" % b["own"]
+        self.budget_box.placeholder = "Crew's usual: $%.2f" % b["cap"] if b["own"] is None and b["cap"] is not None else "No cap"
+        cap = "of $%.2f" % b["cap"] if b["cap"] is not None else "so far, no cap"
+        self.budget_text.text = ("$%.2f %s, as the agent%s reported.%s" % (b["spent"], cap, "" if len(b["by"]) == 1 else "s", " Agents are told to stop. Raise the budget to let them go on." if b["reached"] else "")
+                                 if b["reported"] else "No cost reported yet.")
+        self.budget_text.role = ["fl-facts", "wr-over"] if b["reached"] else ["fl-facts"]
+        self.files_box.text = "\n".join(lim["files"])
+        self.files_by.visible = bool(lim["told_by"] or lim["pulled"])
+        self.files_by.text = " ".join(x for x in ("Planned by %s." % lim["told_by"] if lim["told_by"] else "", "GitHub saw %s pushed." % state.plural(len(lim["pulled"]), "file") if lim["pulled"] else "") if x)
+        self.meet_panel.items = [{"key": h["card"]["key"], "text": h["card"]["who"], "sub": "also touches " + ", ".join(h["files"]), "cls": "warn"} for h in lim["collisions"]]
+        self.meet_panel.visible = bool(lim["collisions"])
+        q = lim["quality"]
+        self.q_box.visible = c["status"] in ("backlog", "ready", "doing")
+        self.q_head.text = "Story quality %d of %d%s" % (q["passed"], q["total"], "" if q["on"] else " (the gate is off)")
+        state.heading(self.q_head, 3)
+        self.q_panel.items = [dict(r, label=r["label"] + (". " + r["hint"] if r["hint"] else "")) for r in q["rules"]]
+        over = q.get("override")
+        self.q_over.visible = bool(over)
+        if over:
+            self.q_over.text = "%s let it through: %s" % (over["by"], over["reason"])
+        self.q_suggest.visible = bool(q["suggestion"])
+        self.q_suggest_text.text = "Not covered by a test yet: " + (q["suggestion"] or "")
+        self.q_pass.visible = q["on"] and (bool(over) or not q["ok"])
+        self.q_pass.text = "Take the exception back" if over else "Let it through anyway"
+        agents = [p for p in d["people"] if p["kind"] == "agent" and p.get("active") is not False]
+        self.two_box.visible = c["status"] in ("backlog", "ready") and not at and not lim["human"] and len(agents) >= 2
+        if self.two_box.visible:
+            for i, box in enumerate((self.two_a, self.two_b)):
+                box.items = [(p["name"], p["id"]) for p in agents]
+                box.selected_value = agents[i]["id"]
+
+    def _guard(self, fields, said):
+        r = state.call("set_card_guard", self.st["card"]["id"], fields)
+        if r:
+            state.toast(r.get("warning") or said, "error" if r.get("warning") else "ok")
+            self._load()
+
+    @handle("budget_save", "click")
+    def budget_save_click(self, **event_args):
+        self._guard({"budget": (self.budget_box.text or "").replace("$", "").replace(",", ".").strip()}, "Budget saved")
+
+    @handle("budget_box", "pressed_enter")
+    def budget_box_pressed_enter(self, **event_args):
+        self.budget_save_click()
+
+    @handle("files_save", "click")
+    def files_save_click(self, **event_args):
+        self._guard({"files": self.files_box.text or ""}, "Planned files saved")
+
+    @handle("q_add", "click")
+    def q_add_click(self, **event_args):
+        text = self.st["limits"]["quality"]["suggestion"]
+        if self._save({"acceptance": self.st["card"]["acceptance"] + [{"text": text, "done": False}]}):
+            state.toast("Added as an acceptance test. Reword it so it can be answered with yes or no.", "ok")
+
+    @handle("q_pass", "click")
+    def q_pass_click(self, **event_args):
+        if self.st["limits"]["quality"].get("override"):
+            self._guard({"override": None}, "The gate counts again")
+            return
+        from ...Dialogs.TextDialog import TextDialog
+        why = alert(TextDialog(title="Why may an agent take it as it is?"), buttons=[], role="app-dialog")
+        if why is not None:
+            self._guard({"override": why}, "Agents can take it now")
+
+    @handle("two_go", "click")
+    def two_go_click(self, **event_args):
+        r = pack.call(self.crew["id"], "Giving one story to two agents", "start_compare", self.st["card"]["id"], self.two_a.selected_value, self.two_b.selected_value)
+        if r:
+            state.toast("%s and %s are ready to claim" % (r["key"], r["other"]), "ok")
+            self._load()
+
+    @handle("pp_close", "click")
+    def pp_close_click(self, **event_args):
+        if confirm("It is marked Done in Prepsto. The person who sent it may see that on their tracking page.", title="Close the feedback?",
+                   buttons=[("Cancel", False), ("Close it", True)], role="app-dialog"):
+            r = pack.call(self.crew["id"], "The Prepsto bridge", "prepsto_close", self.st["card"]["id"])
+            if r:
+                state.toast(r["message"], "ok")
+                self._load()
 
     # ---------------------------------------------------------------- saving
     def _save(self, fields, reload_events=True):
@@ -258,6 +367,8 @@ class Card(CardTemplate):
         if r is not None:
             over = bool(r.get("over_wip"))
             state.toast("%s → %s%s" % (c["key"], aa.STATUS[to], " (over the WIP limit!)" if over else ""), "error" if over else "ok")
+            if r.get("warning"):
+                state.toast(r["warning"], "error")
             self._load()
 
     @handle("s_backlog", "click")

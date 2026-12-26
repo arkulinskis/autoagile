@@ -188,7 +188,7 @@ def pairs(t):
             out.append({"key": M.card_key(c), "title": c["title"], "open": not a.get("picked"), "at": a["at"],
                         "agents": [x["assignee_agent"]["name"] if x["assignee_agent"] is not None else "nobody" for x in both],
                         "in": len([x for x in both if x["status"] in ("review", "done", "closed")]), "picked": "%s-%s" % (t["key"], a["picked"]) if a.get("picked") else None})
-    out.sort(key=lambda x: x["at"], reverse=True)
+    out.sort(key=lambda x: str(x["at"]), reverse=True)
     out.sort(key=lambda x: not x["open"])
     return out
 

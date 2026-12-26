@@ -38,6 +38,11 @@ PAGES = {
     "shiplog": ("user", "Ship log"),
     "shipped": (None, "Shipped"),
     "github": ("user", "GitHub"),
+    "rules": ("user", "What agents may do"),
+    "morning": ("user", "While you were away"),
+    "compare": ("user", "Two attempts"),
+    "prepsto": ("user", "Prepsto bridge"),
+    "demo": (None, "An example crew"),
 }
 NAV = [("deck", "Deck", "deck"), ("board", "Board", "board"), ("backlog", "Backlog", "list"), ("review", "Review", "check"), ("plan", "Plan", "calendar"),
        ("agents", "Agents", "bot"), ("reports", "Reports", "chart")]
@@ -120,6 +125,21 @@ def _form(name):
     if name == "github":
         from .Pages.GitHub import GitHub
         return GitHub
+    if name == "rules":
+        from .Pages.Rules import Rules
+        return Rules
+    if name == "morning":
+        from .Pages.Morning import Morning
+        return Morning
+    if name == "compare":
+        from .Pages.Compare import Compare
+        return Compare
+    if name == "prepsto":
+        from .Pages.Prepsto import Prepsto
+        return Prepsto
+    if name == "demo":
+        from .Pages.Demo import Demo
+        return Demo
     from .Pages.Admin import Admin
     return Admin
 

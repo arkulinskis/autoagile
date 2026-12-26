@@ -14,6 +14,8 @@ GO = [("deck", "Deck", "deck", "g d"), ("board", "Board", "board", "g b"), ("bac
       ("review", "Review lane", "check", "g v"), ("standup", "Standup", "megaphone", "g u"),
       ("requests", "Requests", "flag", "g q"), ("agents", "AI agents", "bot", "g a"), ("insights", "Insights", "chart", "g i"),
       ("flow", "Where work waits", "layers", "g w"), ("shiplog", "Ship log", "globe", "g h"), ("github", "GitHub", "link", ""),
+      ("morning", "While you were away", "clock", "g m"), ("rules", "What agents may do", "shield", "g f"), ("compare", "Two attempts compared", "layers", ""),
+      ("prepsto", "Prepsto bridge", "chat", ""),
       ("crew", "Crew settings", "users", "g s"), ("import", "Import and export", "layers", "g x")]
 
 
