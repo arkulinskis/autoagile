@@ -20,7 +20,7 @@
         <div class="wr-note" anvil:name="pp_note"><anvil-component type="Label" name="pp_text" prop:role='["inline"]'></anvil-component> <anvil-component type="Button" name="pp_close" prop:text="Close the feedback" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
         <div class="cd-grid">
           <div class="cd-main">
-            <section class="aa-win lime" anvil:name="receipts_win"><header class="aa-win-bar"><span>Work receipt</span><i></i><i></i><i></i></header><div class="aa-win-body">
+            <section class="aa-win lime wr-first" anvil:name="receipts_win"><header class="aa-win-bar"><span>Work receipt</span><i></i><i></i><i></i></header><div class="aa-win-body">
               <anvil-component type="RepeatingPanel" name="receipts_panel" prop:item_template="AutoAgile.Items.ReceiptCard" prop:role='["wr-list"]'></anvil-component>
             </div></section>
             <section class="aa-win"><header class="aa-win-bar"><span>Description</span><em><anvil-component type="Label" name="desc_extra"></anvil-component></em><i></i><i></i><i></i></header><div class="aa-win-body">

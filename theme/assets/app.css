@@ -2080,3 +2080,5 @@ a.pp-tag[href]:focus-visible { outline: 0; box-shadow: var(--ring); }
 .anvil-role-dm-name { font: 800 1rem/1.3 var(--font-display); border-top: 3px solid color-mix(in srgb, var(--c-brand) 55%, transparent); padding-top: 10px !important; } .dm-lane .anvil-role-st-sub { text-transform: none; }
 .lp-receipt .wr-line { padding: 13px 0; } .lp-made { margin: 0 0 4px; }
 @media (max-width: 720px) { .wr-line { grid-template-columns: minmax(0, 1fr); } .anvil-role-cp-sides > div { grid-template-columns: minmax(0, 1fr); } .cp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cp-row .anvil-role-cp-label { grid-column: 1 / -1; } .cp-hd > span:first-child { display: none; } .mo-row .ui-btn { width: 100%; justify-content: center; } }
+/* phones: the receipt comes before the Approve button */
+@media (max-width: 960px) { .cd-main { display: contents; } .cd-grid .wr-first { order: -2; } }
